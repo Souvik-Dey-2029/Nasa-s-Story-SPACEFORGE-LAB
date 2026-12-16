@@ -1,9 +1,18 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { AppIcon } from '../../components/AppIcons';
+import {
+  ContinueExperimentBanner,
+  HomeHeader,
+  HomeHero,
+  QuickActionTile,
+} from '../../components/HomeComponents';
 import { SnapCarousel } from '../../components/SnapCarousel';
-import { HARDWARE_CATALOG, type HardwareItem } from '../../constants/hardwareCatalog';
+import {
+  getHardwareThumbnail,
+  HARDWARE_CATALOG,
+  type HardwareItem,
+} from '../../constants/hardwareCatalog';
 import { SpaceforgeTheme } from '../../constants/theme';
 import { listExperiments, type SavedExperiment } from '../../services/storage/experimentsDb';
 
@@ -26,74 +35,43 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.greetingWrap}>
-        <Text style={styles.greeting}>Good Morning</Text>
-        <Text style={styles.subGreeting}>Continue exploring space.</Text>
-      </View>
+      <HomeHeader onSettingsPress={() => router.push('/settings')} />
+
+      <HomeHero />
 
       {recent ? (
-        <View style={styles.section}>
-          <Pressable
-            style={({ pressed }) => [styles.continueBanner, pressed && styles.pressed]}
-            onPress={() => router.push('/(tabs)/work')}
-            accessibilityRole="button"
-          >
-            <View style={styles.continueIcon}>
-              <AppIcon name="lab" size={20} color={SpaceforgeTheme.colors.electricBlue} />
-            </View>
-            <View style={styles.continueBody}>
-              <Text style={styles.continueLabel}>Continue Experiment</Text>
-              <Text style={styles.continueTitle} numberOfLines={1}>
-                {recent.name}
-              </Text>
-              <Text style={styles.continueSub} numberOfLines={1}>
-                {recent.roverName} · {recent.result.finalSocPct.toFixed(1)}% SOC
-              </Text>
-            </View>
-            <AppIcon name="chevron-right" size={18} color={SpaceforgeTheme.colors.electricBlue} />
-          </Pressable>
-        </View>
+        <ContinueExperimentBanner
+          title={recent.name}
+          subtitle={`${recent.roverName} · ${recent.result.finalSocPct.toFixed(1)}% SOC`}
+          onPress={() => router.push('/(tabs)/work')}
+        />
       ) : null}
 
       <View style={styles.quickRow}>
-        <Pressable
-          style={({ pressed }) => [styles.quickCard, pressed && styles.pressed]}
+        <QuickActionTile
+          icon="explore"
+          label="Explore Hardware"
+          tone="steel"
           onPress={() => router.push('/(tabs)/explore')}
-          accessibilityRole="button"
-        >
-          <View style={styles.quickIcon}>
-            <AppIcon name="explore" size={20} color={SpaceforgeTheme.colors.electricBlue} />
-          </View>
-          <Text style={styles.quickLabel}>Explore Hardware</Text>
-        </Pressable>
-
-        <Pressable
-          style={({ pressed }) => [styles.quickCard, pressed && styles.pressed]}
+        />
+        <QuickActionTile
+          icon="lab"
+          label="Engineering Lab"
+          tone="terracotta"
           onPress={() => router.push('/(tabs)/lab')}
-          accessibilityRole="button"
-        >
-          <View style={styles.quickIcon}>
-            <AppIcon name="lab" size={20} color={SpaceforgeTheme.colors.cyan} />
-          </View>
-          <Text style={styles.quickLabel}>Engineering Lab</Text>
-        </Pressable>
-
-        <Pressable
-          style={({ pressed }) => [styles.quickCard, pressed && styles.pressed]}
+        />
+        <QuickActionTile
+          icon="challenges"
+          label="Challenges"
+          tone="terracotta"
           onPress={() => router.push('/(tabs)/challenges')}
-          accessibilityRole="button"
-        >
-          <View style={styles.quickIcon}>
-            <AppIcon name="challenges" size={20} color={SpaceforgeTheme.colors.warning} />
-          </View>
-          <Text style={styles.quickLabel}>Challenges</Text>
-        </Pressable>
+        />
       </View>
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Featured Hardware</Text>
         <Pressable onPress={() => router.push('/(tabs)/explore')} accessibilityRole="button">
-          <Text style={styles.linkText}>See all</Text>
+          <Text style={styles.linkText}>View All →</Text>
         </Pressable>
       </View>
 
@@ -106,25 +84,18 @@ export default function HomeScreen() {
             onPress={() => router.push(`/hardware/${item.id}`)}
             accessibilityRole="button"
           >
-            <View style={styles.featureTop}>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {item.category} · {item.year}
-                </Text>
-              </View>
-              {item.modelFile ? (
-                <View style={styles.modelPill}>
-                  <Text style={styles.modelPillText}>3D</Text>
-                </View>
-              ) : null}
-            </View>
-            <Text style={styles.featureTitle} numberOfLines={2}>
-              {item.name}
-            </Text>
-            <Text style={styles.featureMission}>{item.mission}</Text>
-            <View style={styles.featureFooter}>
-              <Text style={styles.featureMeta}>{item.organization}</Text>
-              <AppIcon name="chevron-right" size={16} color={SpaceforgeTheme.colors.electricBlue} />
+            <Image
+              source={getHardwareThumbnail(item)}
+              style={styles.featureImage}
+              resizeMode="cover"
+            />
+            <View style={styles.featureOverlay}>
+              <Text style={styles.featureTitle} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.featureMeta} numberOfLines={1}>
+                {item.mission} · {item.category}
+              </Text>
             </View>
           </Pressable>
         )}
@@ -140,166 +111,62 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingBottom: 28,
-    gap: 18,
-  },
-  greetingWrap: {
-    paddingHorizontal: SpaceforgeTheme.spacing.lg,
-    paddingTop: SpaceforgeTheme.spacing.lg,
-    gap: 2,
-  },
-  greeting: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: SpaceforgeTheme.colors.textPrimary,
-  },
-  subGreeting: {
-    fontSize: 14,
-    color: SpaceforgeTheme.colors.textSecondary,
-  },
-  section: {
-    paddingHorizontal: SpaceforgeTheme.spacing.lg,
-  },
-  continueBanner: {
-    backgroundColor: SpaceforgeTheme.colors.surface,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    borderRadius: SpaceforgeTheme.radii.card,
-    padding: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  continueIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: SpaceforgeTheme.colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  continueBody: {
-    flex: 1,
-    gap: 2,
-  },
-  continueLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.cyan,
-  },
-  continueTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
-  },
-  continueSub: {
-    fontSize: 12,
-    color: SpaceforgeTheme.colors.textSecondary,
-    fontFamily: SpaceforgeTheme.fonts.mono,
+    gap: 16,
   },
   quickRow: {
     paddingHorizontal: SpaceforgeTheme.spacing.lg,
     flexDirection: 'row',
     gap: 10,
   },
-  quickCard: {
-    flex: 1,
-    backgroundColor: SpaceforgeTheme.colors.surface,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    borderRadius: SpaceforgeTheme.radii.card,
-    padding: 14,
-    gap: 10,
-    alignItems: 'flex-start',
-  },
-  quickIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  quickLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
-    lineHeight: 16,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
   sectionHeader: {
     paddingHorizontal: SpaceforgeTheme.spacing.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4,
+    marginTop: 2,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
+    color: SpaceforgeTheme.colors.ink,
   },
   linkText: {
     fontSize: 13,
     fontWeight: '600',
-    color: SpaceforgeTheme.colors.electricBlue,
+    color: SpaceforgeTheme.colors.terracotta,
   },
   featureCard: {
-    backgroundColor: SpaceforgeTheme.colors.card,
     borderRadius: SpaceforgeTheme.radii.card,
     borderWidth: 1,
     borderColor: SpaceforgeTheme.colors.border,
-    padding: 18,
-    gap: 10,
+    overflow: 'hidden',
+    height: 164,
+    backgroundColor: SpaceforgeTheme.colors.stageDark,
+    position: 'relative',
   },
-  featureTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  featureImage: {
+    width: '100%',
+    height: '100%',
   },
-  badge: {
-    backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: SpaceforgeTheme.radii.pill,
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.textSecondary,
-  },
-  modelPill: {
-    backgroundColor: SpaceforgeTheme.colors.accentSoft,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: SpaceforgeTheme.radii.pill,
-  },
-  modelPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: SpaceforgeTheme.colors.electricBlue,
-    fontFamily: SpaceforgeTheme.fonts.mono,
+  featureOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    padding: 14,
+    backgroundColor: 'rgba(32, 42, 51, 0.78)',
+    gap: 2,
   },
   featureTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
-    lineHeight: 22,
-  },
-  featureMission: {
-    fontSize: 13,
-    color: SpaceforgeTheme.colors.cyan,
-    fontWeight: '500',
-  },
-  featureFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
+    color: SpaceforgeTheme.colors.white,
   },
   featureMeta: {
     fontSize: 12,
-    color: SpaceforgeTheme.colors.textMuted,
+    color: '#D9D9D2',
+  },
+  pressed: {
+    opacity: 0.88,
   },
 });

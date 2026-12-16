@@ -29,27 +29,27 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerStyle: {
-          backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
+          backgroundColor: SpaceforgeTheme.colors.surface,
           borderBottomColor: SpaceforgeTheme.colors.border,
           borderBottomWidth: 1,
         },
         headerShadowVisible: false,
-        headerTintColor: SpaceforgeTheme.colors.textPrimary,
+        headerTintColor: SpaceforgeTheme.colors.ink,
         headerTitleStyle: {
           fontWeight: '600',
           fontSize: 15,
-          letterSpacing: 0.8,
+          letterSpacing: 0.6,
         },
         headerRight,
         tabBarStyle: {
-          backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
+          backgroundColor: SpaceforgeTheme.colors.surface,
           borderTopColor: SpaceforgeTheme.colors.border,
           borderTopWidth: 1,
           height: 64 + insets.bottom,
           paddingBottom: Math.max(10, insets.bottom),
           paddingTop: 8,
         },
-        tabBarActiveTintColor: SpaceforgeTheme.colors.electricBlue,
+        tabBarActiveTintColor: SpaceforgeTheme.colors.steelBlue,
         tabBarInactiveTintColor: SpaceforgeTheme.colors.textMuted,
         tabBarLabelStyle: {
           fontSize: 11,

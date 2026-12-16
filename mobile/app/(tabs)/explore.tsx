@@ -1,8 +1,21 @@
 import { useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  FlatList,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { AppIcon } from '../../components/AppIcons';
-import { HARDWARE_CATALOG, type HardwareItem } from '../../constants/hardwareCatalog';
+import {
+  getHardwareThumbnail,
+  HARDWARE_CATALOG,
+  type HardwareItem,
+} from '../../constants/hardwareCatalog';
 import { SpaceforgeTheme } from '../../constants/theme';
 
 type FilterType = 'All' | 'Rovers' | 'Landers' | 'Orbiters' | 'Telescopes';
@@ -13,7 +26,8 @@ function matchesFilter(item: HardwareItem, filter: FilterType): boolean {
   const text = `${item.name} ${item.description}`.toLowerCase();
   if (filter === 'Rovers') return text.includes('rover');
   if (filter === 'Landers') return text.includes('lander');
-  if (filter === 'Orbiters') return text.includes('orbiter') || item.category === 'Orbital' || item.category === 'Deep Space';
+  if (filter === 'Orbiters')
+    return text.includes('orbiter') || item.category === 'Orbital' || item.category === 'Deep Space';
   if (filter === 'Telescopes') return text.includes('telescope') || text.includes('observatory');
   return true;
 }
@@ -57,26 +71,27 @@ export default function ExploreHardwareScreen() {
         </View>
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-        style={styles.filterWrap}
-      >
-        {FILTERS.map((cat) => {
-          const active = filter === cat;
-          return (
-            <Pressable
-              key={cat}
-              onPress={() => setFilter(cat)}
-              style={[styles.pill, active && styles.pillActive]}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.pillText, active && styles.pillTextActive]}>{cat}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      <View style={styles.filterWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
+          {FILTERS.map((cat) => {
+            const active = filter === cat;
+            return (
+              <Pressable
+                key={cat}
+                onPress={() => setFilter(cat)}
+                style={[styles.pill, active && styles.pillActive]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.pillText, active && styles.pillTextActive]}>{cat}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       <FlatList
         data={filtered}
@@ -96,22 +111,29 @@ export default function ExploreHardwareScreen() {
             onPress={() => router.push(`/hardware/${item.id}`)}
             accessibilityRole="button"
           >
-            <View style={styles.cardTop}>
-              <Text style={styles.meta}>
-                {item.category} · {item.year}
+            <Image
+              source={getHardwareThumbnail(item)}
+              style={styles.thumb}
+              resizeMode="cover"
+            />
+            <View style={styles.cardBody}>
+              <View style={styles.cardTop}>
+                <Text style={styles.meta}>
+                  {item.category} · {item.year}
+                </Text>
+                {item.modelFile ? (
+                  <View style={styles.modelBadge}>
+                    <Text style={styles.modelBadgeText}>3D</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={styles.title} numberOfLines={2}>
+                {item.name}
               </Text>
-              {item.modelFile ? (
-                <View style={styles.modelBadge}>
-                  <Text style={styles.modelBadgeText}>3D</Text>
-                </View>
-              ) : null}
+              <Text style={styles.mission} numberOfLines={1}>
+                {item.mission}
+              </Text>
             </View>
-            <Text style={styles.title} numberOfLines={2}>
-              {item.name}
-            </Text>
-            <Text style={styles.mission} numberOfLines={1}>
-              {item.mission}
-            </Text>
           </Pressable>
         )}
       />
@@ -142,7 +164,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    color: SpaceforgeTheme.colors.textPrimary,
+    color: SpaceforgeTheme.colors.ink,
     fontSize: 14,
     paddingVertical: 8,
   },
@@ -151,17 +173,17 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   clearBtnText: {
-    color: SpaceforgeTheme.colors.electricBlue,
+    color: SpaceforgeTheme.colors.steelBlue,
     fontSize: 13,
     fontWeight: '600',
   },
   filterWrap: {
-    flexGrow: 0,
-    marginBottom: 6,
+    height: 48,
+    justifyContent: 'center',
   },
   filterRow: {
     paddingHorizontal: SpaceforgeTheme.spacing.lg,
-    paddingVertical: 6,
+    alignItems: 'center',
     gap: 8,
   },
   pill: {
@@ -175,8 +197,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillActive: {
-    backgroundColor: SpaceforgeTheme.colors.brandBlue,
-    borderColor: SpaceforgeTheme.colors.brandBlue,
+    backgroundColor: SpaceforgeTheme.colors.steelBlue,
+    borderColor: SpaceforgeTheme.colors.steelBlue,
   },
   pillText: {
     color: SpaceforgeTheme.colors.textSecondary,
@@ -188,7 +210,7 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingHorizontal: SpaceforgeTheme.spacing.lg,
-    paddingTop: 8,
+    paddingTop: 10,
     paddingBottom: 24,
     gap: 12,
   },
@@ -197,17 +219,22 @@ const styles = StyleSheet.create({
   },
   card: {
     flex: 1,
-    backgroundColor: SpaceforgeTheme.colors.card,
+    backgroundColor: SpaceforgeTheme.colors.surface,
     borderWidth: 1,
     borderColor: SpaceforgeTheme.colors.border,
     borderRadius: SpaceforgeTheme.radii.card,
-    padding: 14,
-    gap: 6,
-    minHeight: 118,
-    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  thumb: {
+    width: '100%',
+    height: 92,
+  },
+  cardBody: {
+    padding: 12,
+    gap: 4,
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.88,
   },
   cardTop: {
     flexDirection: 'row',
@@ -218,28 +245,28 @@ const styles = StyleSheet.create({
   meta: {
     fontSize: 11,
     fontWeight: '600',
-    color: SpaceforgeTheme.colors.cyan,
+    color: SpaceforgeTheme.colors.steelBlue,
   },
   modelBadge: {
-    backgroundColor: SpaceforgeTheme.colors.accentSoft,
-    paddingHorizontal: 7,
+    backgroundColor: SpaceforgeTheme.colors.tealSoft,
+    paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: SpaceforgeTheme.radii.pill,
   },
   modelBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: SpaceforgeTheme.colors.electricBlue,
+    color: SpaceforgeTheme.colors.steelBlue,
     fontFamily: SpaceforgeTheme.fonts.mono,
   },
   title: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
-    lineHeight: 19,
+    color: SpaceforgeTheme.colors.ink,
+    lineHeight: 18,
   },
   mission: {
-    fontSize: 12,
+    fontSize: 11,
     color: SpaceforgeTheme.colors.textMuted,
   },
   emptyBox: {
@@ -252,7 +279,7 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 15,
     fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
+    color: SpaceforgeTheme.colors.ink,
   },
   emptyBody: {
     fontSize: 13,

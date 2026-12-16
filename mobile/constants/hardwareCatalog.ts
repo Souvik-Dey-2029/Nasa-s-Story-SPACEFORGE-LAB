@@ -12,6 +12,19 @@ export interface HardwareItem {
   modelFile?: string;
 }
 
+export const HARDWARE_THUMBNAILS: Record<HardwareItem['category'], any> = {
+  Mars: require('../assets/images/mars_rover_landscape.jpg'),
+  Moon: require('../assets/images/lunar_lander.jpg'),
+  Orbital: require('../assets/images/orbital_diagram.jpg'),
+  'Deep Space': require('../assets/images/communications_satellite.jpg'),
+};
+
+export function getHardwareThumbnail(item: HardwareItem) {
+  if (item.id === 'curiosity') return require('../assets/images/curiosity_style_rover.jpg');
+  if (item.id === 'hubble') return require('../assets/images/space_telescope.jpg');
+  return HARDWARE_THUMBNAILS[item.category];
+}
+
 export const HARDWARE_CATALOG: HardwareItem[] = [
   {
     id: 'opportunity',

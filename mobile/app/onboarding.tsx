@@ -1,35 +1,28 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { AppIcon, type IconName } from '../components/AppIcons';
 import { SpaceforgeTheme } from '../constants/theme';
 
 const ONBOARDING_KEY = 'spaceforge_onboarding_done';
 
-const SLIDES: {
-  id: string;
-  icon: IconName;
-  eyebrow: string;
-  title: string;
-  body: string;
-}[] = [
+const SLIDES = [
   {
     id: 'explore',
-    icon: 'explore',
+    image: require('../assets/images/onboarding_mars.jpg'),
     eyebrow: '01 · 3D HARDWARE',
     title: 'Explore Real Space Hardware.',
     body: 'Inspect NASA rovers, landers, and deep-space probes in an interactive 3D viewport.',
   },
   {
     id: 'systems',
-    icon: 'lab',
+    image: require('../assets/images/curiosity_style_rover.jpg'),
     eyebrow: '02 · ENGINEERING LAB',
     title: 'Understand Engineering Systems.',
     body: 'Simulate solar generation, drive power, and battery state of charge across Martian sols.',
   },
   {
     id: 'challenges',
-    icon: 'challenges',
+    image: require('../assets/images/mars_rover_landscape.jpg'),
     eyebrow: '03 · MISSION RESCUE',
     title: 'Solve Mission Challenges.',
     body: 'Respond to dust storms, power deficits, and terrain constraints with real engineering.',
@@ -63,12 +56,12 @@ export default function OnboardingScreen() {
       </View>
 
       <View style={styles.heroCard}>
-        <View style={styles.iconRing}>
-          <AppIcon name={slide.icon} size={44} color={SpaceforgeTheme.colors.electricBlue} />
+        <Image source={slide.image} style={styles.heroImage} resizeMode="cover" />
+        <View style={styles.cardBody}>
+          <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
+          <Text style={styles.title}>{slide.title}</Text>
+          <Text style={styles.body}>{slide.body}</Text>
         </View>
-        <Text style={styles.eyebrow}>{slide.eyebrow}</Text>
-        <Text style={styles.title}>{slide.title}</Text>
-        <Text style={styles.body}>{slide.body}</Text>
       </View>
 
       <View style={styles.footer}>
@@ -98,8 +91,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: SpaceforgeTheme.colors.canvas,
     paddingHorizontal: SpaceforgeTheme.spacing.lg,
-    paddingTop: 52,
-    paddingBottom: 36,
+    paddingTop: 48,
+    paddingBottom: 32,
     justifyContent: 'space-between',
   },
   topBar: {
@@ -108,7 +101,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   brand: {
-    color: SpaceforgeTheme.colors.textSecondary,
+    color: SpaceforgeTheme.colors.steelBlue,
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1.4,
@@ -129,33 +122,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: SpaceforgeTheme.colors.border,
     borderRadius: SpaceforgeTheme.radii.card,
-    padding: 28,
-    gap: 14,
-    alignItems: 'flex-start',
+    overflow: 'hidden',
   },
-  iconRing: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: SpaceforgeTheme.colors.accentSoft,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
+  heroImage: {
+    width: '100%',
+    height: 220,
+  },
+  cardBody: {
+    padding: 22,
+    gap: 10,
   },
   eyebrow: {
-    color: SpaceforgeTheme.colors.cyan,
+    color: SpaceforgeTheme.colors.steelBlue,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.2,
     fontFamily: SpaceforgeTheme.fonts.mono,
   },
   title: {
-    color: SpaceforgeTheme.colors.textPrimary,
-    fontSize: 26,
+    color: SpaceforgeTheme.colors.ink,
+    fontSize: 24,
     fontWeight: '700',
-    lineHeight: 32,
+    lineHeight: 30,
   },
   body: {
     color: SpaceforgeTheme.colors.textSecondary,
@@ -163,7 +151,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   footer: {
-    gap: 20,
+    gap: 18,
   },
   dots: {
     flexDirection: 'row',
@@ -176,14 +164,14 @@ const styles = StyleSheet.create({
   },
   dotActive: {
     width: 22,
-    backgroundColor: SpaceforgeTheme.colors.electricBlue,
+    backgroundColor: SpaceforgeTheme.colors.terracotta,
   },
   dotInactive: {
     width: 6,
     backgroundColor: SpaceforgeTheme.colors.border,
   },
   primaryBtn: {
-    backgroundColor: SpaceforgeTheme.colors.brandBlue,
+    backgroundColor: SpaceforgeTheme.colors.terracotta,
     borderRadius: SpaceforgeTheme.radii.button,
     minHeight: 52,
     justifyContent: 'center',

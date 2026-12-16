@@ -5,11 +5,11 @@ import { SpaceforgeTheme } from '../constants/theme';
 export default function RootLayout() {
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: SpaceforgeTheme.colors.backgroundSecondary },
-          headerTintColor: SpaceforgeTheme.colors.textPrimary,
+          headerStyle: { backgroundColor: SpaceforgeTheme.colors.surface },
+          headerTintColor: SpaceforgeTheme.colors.ink,
           headerTitleStyle: { fontWeight: '600', fontSize: 16 },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: SpaceforgeTheme.colors.canvas },
