@@ -8,12 +8,15 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: SpaceforgeTheme.colors.background },
+          headerStyle: { backgroundColor: SpaceforgeTheme.colors.backgroundSecondary },
           headerTintColor: SpaceforgeTheme.colors.textPrimary,
-          headerTitleStyle: { fontWeight: '700', fontSize: 15 },
-          contentStyle: { backgroundColor: SpaceforgeTheme.colors.background },
+          headerTitleStyle: { fontWeight: '600', fontSize: 16 },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: SpaceforgeTheme.colors.canvas },
         }}
       >
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="hardware/[id]" options={{ title: 'Hardware Details' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />

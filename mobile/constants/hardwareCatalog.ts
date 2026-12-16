@@ -9,6 +9,7 @@ export interface HardwareItem {
   attribution: string;
   specs: { label: string; value: string }[];
   relatedChallengeId?: string;
+  modelFile?: string;
 }
 
 export const HARDWARE_CATALOG: HardwareItem[] = [
