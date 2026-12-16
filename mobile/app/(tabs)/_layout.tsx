@@ -45,9 +45,9 @@ export default function TabsLayout() {
           backgroundColor: SpaceforgeTheme.colors.surface,
           borderTopColor: SpaceforgeTheme.colors.border,
           borderTopWidth: 1,
-          height: 64 + insets.bottom,
-          paddingBottom: Math.max(10, insets.bottom),
-          paddingTop: 8,
+          height: 68 + insets.bottom,
+          paddingBottom: Math.max(8, insets.bottom),
+          paddingTop: 6,
         },
         tabBarActiveTintColor: SpaceforgeTheme.colors.steelBlue,
         tabBarInactiveTintColor: SpaceforgeTheme.colors.textMuted,
@@ -62,7 +62,7 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Home',
-          headerTitle: 'SPACEFORGE LAB',
+          headerShown: false,
           tabBarIcon: ({ color }) => <AppIcon name="home" size={20} color={color} />,
         }}
       />

@@ -47,6 +47,9 @@ export default function ExploreHardwareScreen() {
 
   return (
     <View style={styles.container}>
+      <Text style={styles.intro}>
+        Discover real space hardware and the engineering systems behind each mission.
+      </Text>
       <View style={styles.searchWrap}>
         <View style={styles.searchBox}>
           <AppIcon name="search" size={18} color={SpaceforgeTheme.colors.textMuted} />
@@ -145,6 +148,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: SpaceforgeTheme.colors.canvas,
+  },
+  intro: {
+    paddingHorizontal: SpaceforgeTheme.spacing.lg,
+    paddingTop: SpaceforgeTheme.spacing.md,
+    fontSize: 13,
+    lineHeight: 18,
+    color: SpaceforgeTheme.colors.textSecondary,
   },
   searchWrap: {
     paddingHorizontal: SpaceforgeTheme.spacing.lg,

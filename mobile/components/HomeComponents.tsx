@@ -33,7 +33,9 @@ export function HomeHero() {
       />
       <View style={styles.heroOverlay}>
         <Text style={styles.heroGreeting}>Good Morning</Text>
-        <Text style={styles.heroSub}>Continue exploring space engineering.</Text>
+        <Text style={styles.heroSub}>
+          Explore space hardware, test engineering systems, and solve mission challenges.
+        </Text>
       </View>
     </View>
   );
