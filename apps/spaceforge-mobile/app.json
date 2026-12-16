@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "SPACEFORGE LAB",
+    "slug": "spaceforge-lab",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A0E14",
+    "android": {
+      "package": "com.thelazyfour.spaceforgelab",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0E14"
+      },
+      "permissions": []
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.thelazyfour.spaceforgelab"
+    }
+  }
+}

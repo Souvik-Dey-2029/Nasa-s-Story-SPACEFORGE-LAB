@@ -1,0 +1,79 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; font-src 'self' https://fonts.gstatic.com https://cdn.fontshare.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' blob: data: https://generativelanguage.googleapis.com; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none';"
+        }
+      ]
+    },
+    {
+      "source": "/(models/.*|textures/.*|narration/.*|.*\\.glb|.*\\.mp3|.*\\.wav)",
+      "headers": [
+        {
+          "key": "Content-Disposition",
+          "value": "inline"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/**/*.ts": {
+      "includeFiles": "{scripts/**,src/narrator/**,src/data/**}"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/spaceforge/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/spaceforge",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/api/security/:path*",
+      "destination": "/api/security?path=:path*"
+    },
+    {
+      "source": "/api/narration/generate",
+      "destination": "/api/narration/generate"
+    },
+    {
+      "source": "/sentinel-console(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/sentinel_console(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

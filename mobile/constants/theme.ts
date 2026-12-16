@@ -1,0 +1,25 @@
+export const SpaceforgeTheme = {
+  colors: {
+    background: '#020408',
+    backgroundSecondary: '#090C10',
+    surface: '#131720',
+    surfaceElevated: '#191F2A',
+    textPrimary: '#F4F5F7',
+    textSecondary: '#A1A9B5',
+    textMuted: '#727D8A',
+    border: '#252D38',
+    accent: '#A9C0D5',
+    accentHover: '#C3D6E7',
+    success: '#68B995',
+    warning: '#D9B66F',
+    danger: '#D87979',
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+  },
+  radius: 2,
+} as const;

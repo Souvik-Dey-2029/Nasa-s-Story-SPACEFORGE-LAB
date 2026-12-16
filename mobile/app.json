@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "SPACEFORGE LAB",
+    "slug": "spaceforge-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "scheme": "spaceforge",
+    "android": {
+      "package": "com.spaceforge.lab"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-asset"
+    ]
+  }
+}
