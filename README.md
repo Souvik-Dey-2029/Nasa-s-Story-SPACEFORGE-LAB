@@ -1,4 +1,4 @@
-# SPACEFORGE LAB
+# SPACEFORGE LAB 
 
 An interactive space engineering learning application for students, educators, and robotics clubs. Explore space hardware, run deterministic rover energy simulations, and solve mission-inspired engineering challenges.
 
