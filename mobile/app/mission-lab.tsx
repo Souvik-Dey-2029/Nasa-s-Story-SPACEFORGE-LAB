@@ -4,68 +4,16 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { DEFAULT_ROVER_CONFIG, simulateRoverPower } from '../../packages/spaceforge-core/src/index';
 import { MarsMissionViewport } from '../components/MarsMissionViewport';
 import { ModelViewer3D } from '../components/ModelViewer3D';
+import { MARS_MISSIONS, type MarsMissionDef } from '../constants/marsMissionsData';
 import { SpaceforgeTheme } from '../constants/theme';
 import { listExperiments, saveExperiment, type SavedExperiment } from '../services/storage/experimentsDb';
 
 type MissionStage = 'entry' | 'select' | 'briefing' | 'play' | 'results' | 'history';
 
-interface MissionDef {
-  id: string;
-  title: string;
-  difficulty: 'Standard' | 'Medium' | 'Hard';
-  objective: string;
-  constraints: string[];
-  startSoc: number;
-  targetScience: number;
-  roverModel: string;
-}
-
-const MISSIONS: MissionDef[] = [
-  {
-    id: 'lost-rover',
-    title: 'The Lost Rover',
-    difficulty: 'Medium',
-    objective: 'Restore power and resume scientific exploration.',
-    constraints: ['Low battery (18%)', 'High dust opacity', 'Limited sunlight'],
-    startSoc: 18,
-    targetScience: 3,
-    roverModel: 'opportunity.glb',
-  },
-  {
-    id: 'dust-survival',
-    title: 'Dust Survival',
-    difficulty: 'Hard',
-    objective: 'Keep the rover alive during a regional dust storm.',
-    constraints: ['Solar output -70%', 'Battery floor 15%', '3 Sols duration'],
-    startSoc: 32,
-    targetScience: 2,
-    roverModel: 'spirit.glb',
-  },
-  {
-    id: 'science-run',
-    title: 'Science Run',
-    difficulty: 'Standard',
-    objective: 'Complete a surface analysis within power limits.',
-    constraints: ['3 target waypoints', 'Maintain SOC > 20%'],
-    startSoc: 65,
-    targetScience: 3,
-    roverModel: 'opportunity.glb',
-  },
-];
-
-const PREP_STAGES = [
-  'Briefing',
-  'Inspection',
-  'Resources',
-  'Mission Plan',
-  'Verification',
-  'Authorization',
-];
-
 export default function MissionLabScreen() {
   const router = useRouter();
   const [stage, setStage] = useState<MissionStage>('entry');
-  const [selectedMission, setSelectedMission] = useState<MissionDef>(MISSIONS[0]);
+  const [selectedMission, setSelectedMission] = useState<MarsMissionDef>(MARS_MISSIONS[0]);
   const [prepStep, setPrepStep] = useState(0);
 
   // Gameplay state (Screen 18)
@@ -81,19 +29,13 @@ export default function MissionLabScreen() {
   const [points, setPoints] = useState(0);
   const [statusLog, setStatusLog] = useState('Drive with joystick to a green Opportunity science beacon.');
 
-  const OPPORTUNITY_TASKS = [
-    {
-      title: 'Task 1: Eagle Crater Hematite Scan (+100 pts)',
-      discovery: 'Confirmed hematite "blueberries" & jarosite — first geochemical proof of ancient liquid water on Mars!',
-    },
-    {
-      title: 'Task 2: Endurance Crater Stratigraphy (+150 pts)',
-      discovery: 'Mapped layered rock showing alternating dry dunes and shallow salty water over time.',
-    },
-    {
-      title: 'Task 3: Victoria Crater Rim Survey (+200 pts)',
-      discovery: 'Surveyed 800m-wide crater cliffs, confirming regional-scale ancient wet conditions.',
-    },
+  const PREP_STAGES = [
+    'Briefing',
+    'Inspection',
+    'Resources',
+    'Mission Plan',
+    'Verification',
+    'Authorization',
   ];
   const [history, setHistory] = useState<SavedExperiment[]>([]);
 
@@ -117,7 +59,7 @@ export default function MissionLabScreen() {
     return () => clearInterval(timer);
   }, [stage, paused]);
 
-  const startMission = (m: MissionDef) => {
+  const startMission = (m: MarsMissionDef) => {
     setSelectedMission(m);
     setPrepStep(0);
     setStage('briefing');
@@ -144,13 +86,14 @@ export default function MissionLabScreen() {
       return;
     }
     setSoc((v) => Math.max(0, v - 6));
-    const nextSci = Math.min(selectedMission.targetScience, scienceCount + 1);
-    const earned = 100 + scienceCount * 50;
-    const taskInfo = OPPORTUNITY_TASKS[Math.min(scienceCount, OPPORTUNITY_TASKS.length - 1)];
+    const totalTasks = selectedMission.tasks.length;
+    const currentTask = selectedMission.tasks[Math.min(scienceCount, totalTasks - 1)];
+    const nextSci = Math.min(totalTasks, scienceCount + 1);
+    const earned = currentTask?.points ?? 100;
     setPoints((p) => p + earned);
     setScienceCount(nextSci);
-    setStatusLog(`+${earned} pts: ${taskInfo.discovery}`);
-    if (nextSci >= selectedMission.targetScience) {
+    setStatusLog(`+${earned} pts: ${currentTask?.discovery ?? 'Science data collected.'}`);
+    if (nextSci >= totalTasks) {
       setStage('results');
     }
   };
@@ -172,12 +115,13 @@ export default function MissionLabScreen() {
   const handleSaveMission = async () => {
     const sim = simulateRoverPower(DEFAULT_ROVER_CONFIG);
     const now = new Date().toISOString();
+    const totalTasks = selectedMission.tasks.length;
     await saveExperiment({
       id: `mission-${Date.now()}`,
-      name: `${selectedMission.title} (${scienceCount}/${selectedMission.targetScience} Sci)`,
+      name: `${selectedMission.title} (${scienceCount}/${totalTasks} Tasks · ${points} pts)`,
       roverName: 'Opportunity Rover',
       config: DEFAULT_ROVER_CONFIG,
-      result: { ...sim, finalSocPct: soc, viable: soc > 15 && scienceCount >= selectedMission.targetScience },
+      result: { ...sim, finalSocPct: soc, viable: soc > 15 && scienceCount >= totalTasks },
       createdAt: now,
       updatedAt: now,
     });
@@ -189,7 +133,7 @@ export default function MissionLabScreen() {
   const ss = String(elapsedSec % 60).padStart(2, '0');
 
   if (stage === 'play') {
-    const currentTask = OPPORTUNITY_TASKS[Math.min(scienceCount, OPPORTUNITY_TASKS.length - 1)];
+    const currentTask = selectedMission.tasks[Math.min(scienceCount, selectedMission.tasks.length - 1)];
     return (
       <View style={styles.fullScreenWrap}>
         <MarsMissionViewport
@@ -265,16 +209,16 @@ export default function MissionLabScreen() {
       {/* SCREEN 16: MISSION SELECTION */}
       {stage === 'select' && (
         <View style={styles.section}>
-          <Text style={styles.title}>Select Mission</Text>
-          {MISSIONS.map((m) => (
+          <Text style={styles.title}>Select Mission ({MARS_MISSIONS.length} Available)</Text>
+          {MARS_MISSIONS.map((m) => (
             <Pressable key={m.id} style={styles.card} onPress={() => startMission(m)}>
               <View style={styles.rowBetween}>
                 <Text style={styles.cardTitle}>{m.title}</Text>
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{m.difficulty}</Text>
+                  <Text style={styles.badgeText}>{m.difficulty} · {m.estimatedMinutes}m</Text>
                 </View>
               </View>
-              <Text style={styles.body}>{m.objective}</Text>
+              <Text style={styles.body}>{m.subtitle} — {m.objective}</Text>
             </Pressable>
           ))}
           <Pressable style={styles.secondaryBtn} onPress={() => setStage('entry')}>
@@ -316,14 +260,14 @@ export default function MissionLabScreen() {
         <View style={styles.card}>
           <Text style={styles.kicker}>MISSION OUTCOME</Text>
           <Text style={styles.title}>
-            {scienceCount >= selectedMission.targetScience && soc > 10
+            {scienceCount >= selectedMission.tasks.length && soc > 10
               ? 'Mission Complete'
               : 'Mission Incomplete'}
           </Text>
           <View style={styles.hudBar}>
             <Text style={styles.hudText}>Final SOC: {soc}%</Text>
-            <Text style={styles.hudText}>Science: {scienceCount}/{selectedMission.targetScience}</Text>
-            <Text style={styles.hudText}>Dist: {distanceM}m</Text>
+            <Text style={styles.hudText}>Tasks: {scienceCount}/{selectedMission.tasks.length}</Text>
+            <Text style={styles.hudText}>{points} PTS</Text>
           </View>
           <Pressable style={styles.primaryBtn} onPress={handleSaveMission}>
             <Text style={styles.primaryBtnText}>Save Result</Text>

@@ -69,27 +69,73 @@ const MARS_GAME_HTML = `<!DOCTYPE html>
     sun.position.set(15, 22, 10);
     scene.add(sun);
 
-    // Procedural Mars Terrain
-    const terrainGeo = new THREE.PlaneGeometry(80, 80, 64, 64);
+    // Procedural Mars Terrain with Craters, Dunes & Vertex Colors
+    const terrainGeo = new THREE.PlaneGeometry(90, 90, 96, 96);
     terrainGeo.rotateX(-Math.PI / 2);
     const pos = terrainGeo.attributes.position;
-    function terrainHeight(x, z) {
-      return Math.sin(x * 0.14) * Math.cos(z * 0.14) * 0.6 + Math.sin(x * 0.35 + z * 0.25) * 0.18;
+    const colors = new Float32Array(pos.count * 3);
+
+    function crater(x, z, cx, cz, r, d) {
+      const dist = Math.hypot(x - cx, z - cz);
+      if (dist > r * 1.4) return 0;
+      const n = dist / r;
+      if (n < 1.0) return -d * (1 - n * n);
+      const rim = Math.exp(-Math.pow((n - 1.05) * 4.5, 2));
+      return d * 0.35 * rim;
     }
+
+    function terrainHeight(x, z) {
+      let h = Math.sin(x * 0.11) * Math.cos(z * 0.11) * 0.55;
+      h += Math.sin(x * 0.42 + z * 0.28) * 0.14; // wind ripples
+      h += crater(x, z, 6, -8, 4.2, 0.9);
+      h += crater(x, z, -8, -10, 5.0, 1.1);
+      h += crater(x, z, 11, 7, 3.8, 0.8);
+      return h;
+    }
+
+    const cRust = new THREE.Color(0xb55635);
+    const cDark = new THREE.Color(0x5d2b1d);
+    const cOchre = new THREE.Color(0xd27c54);
+    const tmpColor = new THREE.Color();
+
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const z = pos.getZ(i);
-      pos.setY(i, terrainHeight(x, z));
+      const h = terrainHeight(x, z);
+      pos.setY(i, h);
+      const t = Math.max(0, Math.min(1, (h + 1.0) / 2.0));
+      if (t < 0.45) {
+        tmpColor.copy(cDark).lerp(cRust, t / 0.45);
+      } else {
+        tmpColor.copy(cRust).lerp(cOchre, (t - 0.45) / 0.55);
+      }
+      colors[i * 3] = tmpColor.r;
+      colors[i * 3 + 1] = tmpColor.g;
+      colors[i * 3 + 2] = tmpColor.b;
     }
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     terrainGeo.computeVertexNormals();
     const terrainMat = new THREE.MeshStandardMaterial({
-      color: 0xb55939,
+      vertexColors: true,
       roughness: 0.92,
       metalness: 0.04,
       flatShading: true,
     });
     const terrain = new THREE.Mesh(terrainGeo, terrainMat);
     scene.add(terrain);
+
+    // Floating Martian Dust Particles
+    const dustCount = 180;
+    const dustGeo = new THREE.BufferGeometry();
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = (Math.random() - 0.5) * 45;
+      dustPos[i * 3 + 1] = Math.random() * 5 + 0.3;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 45;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({ color: 0xe8a582, size: 0.09, transparent: true, opacity: 0.45 });
+    scene.add(new THREE.Points(dustGeo, dustMat));
 
     // Scattered Martian Rocks
     const rockGeo = new THREE.DodecahedronGeometry(0.45, 0);
