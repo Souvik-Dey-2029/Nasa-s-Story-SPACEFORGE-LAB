@@ -4,6 +4,7 @@ import { VisualEngineeringPanel } from '../components/VisualEngineeringPanel';
 import { MissionPreparationModal } from '../components/MissionPreparationModal';
 import { RadialGauge, ReadinessVisualPanel, RisksVisualPanel, type RiskItem } from '../components/AerospaceVisuals';
 import { SpacecraftStatisticsHUD } from '../components/SpacecraftStatisticsHUD';
+import { OpportunityMissionControl } from '../missions/OpportunityMissionControl';
 import {
   OPPORTUNITY_HARDWARE_NOTES,
   OPPORTUNITY_LIMITATIONS,
@@ -24,6 +25,7 @@ type TabId =
 export const OpportunityDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [showBriefingModal, setShowBriefingModal] = useState(false);
+  const [inMissionControl, setInMissionControl] = useState(false);
 
   // User-configurable training inputs (NOT fake live telemetry)
   const [solarIrradiance, setSolarIrradiance] = useState<number>(320); // W/m²
@@ -66,6 +68,17 @@ export const OpportunityDashboard: React.FC = () => {
   ];
 
   const allReady = readinessChecks.every((c) => c.passed);
+
+  if (inMissionControl) {
+    return (
+      <OpportunityMissionControl
+        initialSolarIrradiance={solarIrradiance}
+        initialBatterySoc={batterySoc}
+        initialCommsOpen={commsWindowOpen}
+        onExitMission={() => setInMissionControl(false)}
+      />
+    );
+  }
 
   const opportunityRisks: RiskItem[] = [
     {
@@ -442,6 +455,10 @@ export const OpportunityDashboard: React.FC = () => {
                 </div>
               </div>
             ),
+            onLaunchMission: () => {
+              setShowBriefingModal(false);
+              setInMissionControl(true);
+            },
             briefing: {
               startingConditions: `Solar ${solarIrradiance} W/m², Battery ${batterySoc}%, Comms ${commsWindowOpen ? 'Open' : 'Closed'}.`,
               constraints: '4–24 min one-way light time; max speed ~5 cm/s; overnight WEB heating required.',

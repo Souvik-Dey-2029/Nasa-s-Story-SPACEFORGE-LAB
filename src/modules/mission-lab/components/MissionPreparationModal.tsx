@@ -34,6 +34,7 @@ export interface MissionPrepConfig {
   checks: PrepCheckItem[];
   missionPlan?: MissionStageItem[];
   renderResourceControls: () => React.ReactNode;
+  onLaunchMission?: () => void;
   briefing: {
     startingConditions: string;
     constraints: string;
@@ -358,7 +359,17 @@ export const MissionPreparationModal: React.FC<MissionPreparationModalProps> = (
 
             {authorized ? (
               <div className="ml-card" style={{ background: 'rgba(34, 197, 94, 0.12)', borderColor: 'var(--ml-green)' }}>
-                <strong>Mission Authorized — Gameplay Integration Point:</strong> All mandatory pre-mission checks and inspections are satisfied. Interactive Mission Control gameplay will launch from this integration point in the next phase.
+                <strong>Mission Authorized:</strong> All mandatory pre-mission checks and inspections are satisfied.
+                {config.onLaunchMission && (
+                  <button
+                    type="button"
+                    className="ml-btn-primary"
+                    style={{ marginTop: 10 }}
+                    onClick={config.onLaunchMission}
+                  >
+                    Enter Mission Control
+                  </button>
+                )}
               </div>
             ) : (
               <button
@@ -366,7 +377,10 @@ export const MissionPreparationModal: React.FC<MissionPreparationModalProps> = (
                 className="ml-btn-primary"
                 style={{ opacity: allRequiredPassed ? 1 : 0.45, cursor: allRequiredPassed ? 'pointer' : 'not-allowed' }}
                 disabled={!allRequiredPassed}
-                onClick={() => setAuthorized(true)}
+                onClick={() => {
+                  setAuthorized(true);
+                  config.onLaunchMission?.();
+                }}
               >
                 {allRequiredPassed
                   ? 'Authorize & Start Mission'
