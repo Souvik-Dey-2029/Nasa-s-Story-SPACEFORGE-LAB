@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { DEFAULT_ROVER_CONFIG, simulateRoverPower } from '../../packages/spaceforge-core/src/index';
+import { MarsMissionViewport } from '../components/MarsMissionViewport';
 import { ModelViewer3D } from '../components/ModelViewer3D';
 import { SpaceforgeTheme } from '../constants/theme';
 import { listExperiments, saveExperiment, type SavedExperiment } from '../services/storage/experimentsDb';
@@ -76,7 +77,8 @@ export default function MissionLabScreen() {
   const [scienceCount, setScienceCount] = useState(0);
   const [solarTilted, setSolarTilted] = useState(false);
   const [paused, setPaused] = useState(false);
-  const [statusLog, setStatusLog] = useState('Rover ready on Martian surface.');
+  const [nearWaypoint, setNearWaypoint] = useState(false);
+  const [statusLog, setStatusLog] = useState('Use the joystick to drive toward green beacons.');
   const [history, setHistory] = useState<SavedExperiment[]>([]);
 
   const loadHistory = useCallback(() => {
@@ -257,16 +259,26 @@ export default function MissionLabScreen() {
             <Text style={styles.hudText}>SOL {sol}</Text>
           </View>
 
-          <ModelViewer3D
+          <MarsMissionViewport
             modelFile={selectedMission.roverModel}
-            modelName={selectedMission.title}
-            height={230}
+            paused={paused}
+            solarTilted={solarTilted}
+            onTelemetry={(t) => {
+              setHeadingDeg(t.headingDeg);
+              setNearWaypoint(t.nearWaypoint);
+            }}
+            onDriveTick={(delta) => {
+              setDistanceM((d) => Math.round(d + delta));
+              setSoc((v) => Math.max(0, Number((v - delta * 0.04).toFixed(1))));
+            }}
           />
 
           <View style={styles.hudBar}>
             <Text style={styles.hudSub}>DIST {distanceM}m</Text>
             <Text style={styles.hudSub}>HDG {headingDeg}°</Text>
-            <Text style={styles.hudSub}>SCI {scienceCount}/{selectedMission.targetScience}</Text>
+            <Text style={styles.hudSub}>
+              {nearWaypoint ? 'BEACON IN RANGE' : `SCI ${scienceCount}/${selectedMission.targetScience}`}
+            </Text>
           </View>
 
           <Text style={styles.statusLog}>{statusLog}</Text>
