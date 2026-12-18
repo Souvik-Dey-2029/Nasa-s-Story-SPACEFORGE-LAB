@@ -82,9 +82,18 @@ export default function MissionLabScreen() {
   const [statusLog, setStatusLog] = useState('Drive with joystick to a green Opportunity science beacon.');
 
   const OPPORTUNITY_TASKS = [
-    'Task 1: Eagle Crater Hematite Scan (+100 pts)',
-    'Task 2: Endurance Crater Stratigraphy (+150 pts)',
-    'Task 3: Victoria Crater Rim Survey (+200 pts)',
+    {
+      title: 'Task 1: Eagle Crater Hematite Scan (+100 pts)',
+      discovery: 'Confirmed hematite "blueberries" & jarosite — first geochemical proof of ancient liquid water on Mars!',
+    },
+    {
+      title: 'Task 2: Endurance Crater Stratigraphy (+150 pts)',
+      discovery: 'Mapped layered rock showing alternating dry dunes and shallow salty water over time.',
+    },
+    {
+      title: 'Task 3: Victoria Crater Rim Survey (+200 pts)',
+      discovery: 'Surveyed 800m-wide crater cliffs, confirming regional-scale ancient wet conditions.',
+    },
   ];
   const [history, setHistory] = useState<SavedExperiment[]>([]);
 
@@ -137,9 +146,10 @@ export default function MissionLabScreen() {
     setSoc((v) => Math.max(0, v - 6));
     const nextSci = Math.min(selectedMission.targetScience, scienceCount + 1);
     const earned = 100 + scienceCount * 50;
+    const taskInfo = OPPORTUNITY_TASKS[Math.min(scienceCount, OPPORTUNITY_TASKS.length - 1)];
     setPoints((p) => p + earned);
     setScienceCount(nextSci);
-    setStatusLog(`Completed Task ${nextSci}/${selectedMission.targetScience} (+${earned} pts)!`);
+    setStatusLog(`+${earned} pts: ${taskInfo.discovery}`);
     if (nextSci >= selectedMission.targetScience) {
       setStage('results');
     }
@@ -206,7 +216,7 @@ export default function MissionLabScreen() {
             <Text style={styles.hudText}>{points} PTS</Text>
           </View>
           <View style={styles.taskBanner}>
-            <Text style={styles.taskTitle}>{currentTask}</Text>
+            <Text style={styles.taskTitle}>{currentTask.title}</Text>
             <Text style={styles.taskSub}>
               {nearWaypoint ? 'BEACON IN RANGE — Tap Scan!' : statusLog} · {distanceM}m · {headingDeg}°
             </Text>
