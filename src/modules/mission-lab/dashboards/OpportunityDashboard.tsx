@@ -408,6 +408,15 @@ export const OpportunityDashboard: React.FC = () => {
               'Ensure solar irradiance >= 250 W/m².',
               'Verify orbiter/Earth communication window.',
             ],
+            secondaryObjectives: [
+              'Preserve overnight thermal margin for Warm Electronics Box.',
+              'Avoid soft-sand slip hazards on crater rims.',
+            ],
+            missionPlan: [
+              { stage: 'Stage 1', title: 'Morning Solar Wakeup', task: 'Verify solar array charging and WEB battery temperature.', constraint: 'Irradiance >= 250 W/m²', decisionPoint: 'Delay drive if dust opacity lowers solar output.' },
+              { stage: 'Stage 2', title: 'Autonomous Traverse', task: 'Drive toward geological target using Hazcam/Navcam.', constraint: 'Max speed 5 cm/s', decisionPoint: 'Halt or reroute if slope or slip exceeds threshold.' },
+              { stage: 'Stage 3', title: 'Science & UHF Relay', task: 'Run Pancam/APXS and downlink via Mars Odyssey/MRO.', constraint: '4–24 min light time', decisionPoint: 'Prioritize telemetry packets before overnight sleep.' },
+            ],
             systems: OPPORTUNITY_SYSTEMS,
             checks: [
               { id: 'solar', label: 'Solar Power Availability', status: solarIrradiance >= 250 ? 'PASS' : 'FAILED', detail: `${solarIrradiance} W/m²`, resolution: 'Increase solar irradiance >= 250 W/m² in Step 3.', required: true },

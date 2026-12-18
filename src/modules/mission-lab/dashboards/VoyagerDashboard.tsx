@@ -358,6 +358,15 @@ export const VoyagerDashboard: React.FC = () => {
               'HGA pointing error <= 0.5°.',
               'DSN 70m track window open.',
             ],
+            secondaryObjectives: [
+              'Conserve hydrazine propellant via minimal thruster pulses.',
+              'Maintain FDS/CCS memory integrity.',
+            ],
+            missionPlan: [
+              { stage: 'Stage 1', title: 'RTG Power Allocation', task: 'Balance ~4 W/year Pu-238 decay across heaters and instruments.', constraint: 'RTG >= 220 W', decisionPoint: 'Shed non-essential loads if bus voltage margin drops.' },
+              { stage: 'Stage 2', title: 'AACS Earth Pointing', task: 'Maintain 3.7 m HGA alignment using hydrazine thrusters.', constraint: 'Pointing error <= 0.5°', decisionPoint: 'Switch thruster branch if clogging degrades attitude.' },
+              { stage: 'Stage 3', title: 'DSN 70m Downlink', task: 'Transmit 160 bps interstellar particle/field telemetry.', constraint: '>22h one-way light time', decisionPoint: 'Queue high-priority FDS frames for next 70m pass.' },
+            ],
             systems: VOYAGER_SYSTEMS,
             checks: [
               { id: 'rtg', label: 'RTG Power Budget', status: rtgPowerW >= 220 ? 'PASS' : 'FAILED', detail: `${rtgPowerW} W`, resolution: 'Increase RTG power >= 220 W in Step 3.', required: true },

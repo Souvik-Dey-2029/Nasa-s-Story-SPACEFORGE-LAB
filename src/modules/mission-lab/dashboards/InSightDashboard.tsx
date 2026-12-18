@@ -331,6 +331,15 @@ export const InSightDashboard: React.FC = () => {
               'Battery SoC >= 65%.',
               'SEIS Wind & Thermal Shield deployed.',
             ],
+            secondaryObjectives: [
+              'Maintain quiet lander state during seismic windows.',
+              'Buffer waveform data for UHF orbiter relays.',
+            ],
+            missionPlan: [
+              { stage: 'Stage 1', title: 'Solar & Thermal Check', task: 'Assess dust-impacted solar output and battery reserve.', constraint: 'Solar >= 250 W', decisionPoint: 'Enter low-power mode if dust reduces array output.' },
+              { stage: 'Stage 2', title: 'SEIS Recording Window', task: 'Monitor marsquakes and meteorite impacts under WTS shield.', constraint: 'WTS deployed', decisionPoint: 'Pause deck activity to prevent seismic noise.' },
+              { stage: 'Stage 3', title: 'UHF Orbiter Relay', task: 'Uplink commands and downlink seismic waveforms.', constraint: 'Scheduled orbiter pass', decisionPoint: 'Trim non-critical telemetry if battery < 65%.' },
+            ],
             systems: INSIGHT_SYSTEMS,
             checks: [
               { id: 'solar', label: 'Solar Array Output', status: solarOutputW >= 250 ? 'PASS' : 'FAILED', detail: `${solarOutputW} W`, resolution: 'Increase solar output >= 250 W in Step 3.', required: true },

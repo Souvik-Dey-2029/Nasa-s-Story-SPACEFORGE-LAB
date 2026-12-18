@@ -331,6 +331,15 @@ export const ApolloLmDashboard: React.FC = () => {
               'Silver-Zinc battery reserve >= 75%.',
               'Landing Radar lock & AGC/PGNCS nominal.',
             ],
+            secondaryObjectives: [
+              'Monitor AGC executive overflow alarms.',
+              'Preserve Ascent Stage separation readiness.',
+            ],
+            missionPlan: [
+              { stage: 'Stage 1', title: 'Powered Descent Initiation', task: 'Ignite 45.04 kN DPS engine and verify PGNCS trajectory.', constraint: 'DPS fuel >= 15% reserve', decisionPoint: 'Abort via APS if propellant or guidance fails.' },
+              { stage: 'Stage 2', title: 'Landing Radar & Approach', task: 'Acquire surface altitude/velocity lock and scan landing zone.', constraint: 'Radar locked + AGC nominal', decisionPoint: 'Redesignate landing point to avoid boulders.' },
+              { stage: 'Stage 3', title: 'Terminal Hover & Touchdown', task: 'Touch down gently on 4 landing legs and verify ascent readiness.', constraint: 'AgZn battery >= 75%', decisionPoint: 'Cut engine on contact light; verify pyro stage.' },
+            ],
             systems: APOLLO_LM_SYSTEMS,
             checks: [
               { id: 'prop', label: 'Descent Propellant Reserve', status: descentPropellantPct >= 15 ? 'PASS' : 'FAILED', detail: `${descentPropellantPct}%`, resolution: 'Increase descent propellant >= 15% in Step 3.', required: true },
