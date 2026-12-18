@@ -1,8 +1,9 @@
 import React, { Suspense, Component, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Stage, useGLTF } from '@react-three/drei';
+import { Html, OrbitControls, Stage, useGLTF } from '@react-three/drei';
 import type { ExperimentRecord } from '../../../../packages/spaceforge-core/src/index';
 import type { SpaceforgeRoute } from '../layouts/SpaceforgeLayout';
+import { SPACECRAFT_CATALOG } from '../explorer/modelCatalog';
 
 interface OverviewPageProps {
   experiments: ExperimentRecord[];
@@ -29,12 +30,33 @@ class Hero3DBoundary extends Component<{ children: ReactNode }, { hasError: bool
   }
 }
 
+function HeroRoverLoader() {
+  return (
+    <Html center>
+      <div
+        style={{
+          padding: '10px 16px',
+          borderRadius: 8,
+          background: 'rgba(10, 22, 30, 0.88)',
+          border: '1px solid rgba(57, 200, 192, 0.35)',
+          color: '#E8EFEC',
+          fontFamily: 'var(--sf-font-mono)',
+          fontSize: 12,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        Loading Opportunity Rover 3D model...
+      </div>
+    </Html>
+  );
+}
+
 function HeroRoverModel() {
   const { scene } = useGLTF('/models/opportunity.glb');
   return <primitive object={scene} />;
 }
 
-const LEARNING_PATH: {
+const LEARNING_JOURNEY: {
   step: string;
   title: string;
   desc: string;
@@ -42,54 +64,72 @@ const LEARNING_PATH: {
   cta: string;
 }[] = [
   {
-    step: '01',
+    step: '01 — EXPLORE',
     title: 'Explore',
-    desc: 'Inspect verified NASA spacecraft and rovers in 3D with source attribution.',
+    desc: 'Discover spacecraft and inspect their components.',
     route: 'explore',
-    cta: 'Open Explorer',
+    cta: 'Explore Hardware',
   },
   {
-    step: '02',
-    title: 'Understand',
-    desc: 'Examine mass, power, and subsystem compatibility trade-offs.',
-    route: 'design',
-    cta: 'Open Design Studio',
-  },
-  {
-    step: '03',
+    step: '02 — EXPERIMENT',
     title: 'Experiment',
-    desc: 'Configure solar, battery, and duty cycles; run deterministic simulations.',
-    route: 'lab',
-    cta: 'Open Workshop',
+    desc: 'Change engineering parameters and observe system behaviour.',
+    route: 'playground',
+    cta: 'Open Engineering Playground',
   },
   {
-    step: '04',
+    step: '03 — SOLVE',
     title: 'Solve',
-    desc: 'Apply engineering reasoning to dust storms, slopes, and thermal limits.',
-    route: 'rescue',
-    cta: 'Open Challenges',
-  },
-  {
-    step: '05',
-    title: 'Document',
-    desc: 'Save experiments locally and generate reproducible engineering reports.',
-    route: 'experiments',
-    cta: 'Open My Work',
+    desc: 'Complete mission challenges and evaluate your decisions.',
+    route: 'playground',
+    cta: 'Open Engineering Playground',
   },
 ];
 
-export const OverviewPage: React.FC<OverviewPageProps> = ({ experiments, onNavigate }) => {
+const FEATURED_IDS = ['opportunity', 'voyager', 'insight', 'lunar-module'];
+
+const EXPERIENCES: {
+  title: string;
+  desc: string;
+  route: SpaceforgeRoute;
+  cta: string;
+}[] = [
+  {
+    title: 'Rover Energy Workshop',
+    desc: 'Configure solar output, battery capacity, and drive duty cycles to model Martian power balance.',
+    route: 'playground',
+    cta: 'Open Engineering Playground',
+  },
+  {
+    title: 'Mission Challenges',
+    desc: 'Diagnose dust storms and power crises under strict engineering constraints.',
+    route: 'playground',
+    cta: 'Open Engineering Playground',
+  },
+  {
+    title: 'Interactive Mission Lab',
+    desc: 'Drive the Opportunity rover across 3D Martian terrain with live telemetry and failure scenarios.',
+    route: 'mission-lab',
+    cta: 'Enter Mission Lab',
+  },
+];
+
+export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate }) => {
+  const featuredMissions = SPACECRAFT_CATALOG.filter((item) => FEATURED_IDS.includes(item.id));
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
-      {/* Hero Section */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 56 }}>
+      {/* Section A — Hero */}
       <section className="sf-hero" aria-label="SPACEFORGE Introduction">
         <div className="sf-hero-copy">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <span className="sf-eyebrow">Orbital Research Studio · Educational Engineering Platform</span>
+            <span className="sf-eyebrow">
+              EXPLORE REAL SPACE HARDWARE · EXPERIMENT WITH ENGINEERING · SOLVE MISSION CHALLENGES
+            </span>
             <h1 className="sf-h1">ENGINEER THE NEXT MISSION.</h1>
             <p className="sf-lead">
-              Explore real space hardware, experiment with the systems that power it, and understand
-              the engineering trade-offs behind a successful mission.
+              Explore real spacecraft, understand their engineering systems and test your own mission
+              decisions through interactive simulations.
             </p>
           </div>
 
@@ -97,40 +137,17 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ experiments, onNavig
             <button
               type="button"
               className="sf-btn sf-btn-primary"
-              onClick={() => onNavigate('lab')}
+              onClick={() => onNavigate('mission-lab')}
             >
-              Start an Experiment
+              START A MISSION
             </button>
             <button
               type="button"
               className="sf-btn sf-btn-secondary"
               onClick={() => onNavigate('explore')}
             >
-              Explore Space Hardware
+              EXPLORE HARDWARE
             </button>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-              gap: 12,
-              paddingTop: 18,
-              borderTop: '1px solid var(--sf-border)',
-            }}
-          >
-            <div>
-              <div className="sf-kpi-label">Verified 3D Assets</div>
-              <div className="sf-mono" style={{ fontWeight: 600, fontSize: 16 }}>15 NASA Models</div>
-            </div>
-            <div>
-              <div className="sf-kpi-label">Simulation Engine</div>
-              <div className="sf-mono" style={{ fontWeight: 600, fontSize: 16 }}>Deterministic</div>
-            </div>
-            <div>
-              <div className="sf-kpi-label">Saved Experiments</div>
-              <div className="sf-mono" style={{ fontWeight: 600, fontSize: 16 }}>{experiments.length} Local</div>
-            </div>
           </div>
         </div>
 
@@ -144,7 +161,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ experiments, onNavig
               zIndex: 2,
             }}
           >
-            <span className="sf-badge" style={{ background: 'rgba(16,46,56,0.75)', color: '#39C8C0', borderColor: 'rgba(57,200,192,0.35)' }}>
+            <span
+              className="sf-badge"
+              style={{
+                background: 'rgba(16,46,56,0.75)',
+                color: '#39C8C0',
+                borderColor: 'rgba(57,200,192,0.35)',
+              }}
+            >
               NASA MER-B · Opportunity Rover
             </span>
             <span className="sf-mono" style={{ fontSize: 11, color: '#E8EFEC', opacity: 0.85 }}>
@@ -155,7 +179,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ experiments, onNavig
           <div style={{ flex: 1, minHeight: 340, width: '100%' }}>
             <Hero3DBoundary>
               <Canvas camera={{ position: [2.6, 1.8, 2.8], fov: 42 }} dpr={[1, 1.75]}>
-                <Suspense fallback={null}>
+                <Suspense fallback={<HeroRoverLoader />}>
                   <ambientLight intensity={0.85} />
                   <directionalLight position={[5, 8, 5]} intensity={1.4} />
                   <Stage environment={null} intensity={0.6} adjustCamera={1.15}>
@@ -182,7 +206,11 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ experiments, onNavig
             <button
               type="button"
               className="sf-btn sf-btn-sm"
-              style={{ background: 'rgba(57,200,192,0.16)', color: '#39C8C0', borderColor: 'rgba(57,200,192,0.4)' }}
+              style={{
+                background: 'rgba(57,200,192,0.16)',
+                color: '#39C8C0',
+                borderColor: 'rgba(57,200,192,0.4)',
+              }}
               onClick={() => onNavigate('explore')}
             >
               Inspect in 3D Explorer →
@@ -191,32 +219,37 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ experiments, onNavig
         </div>
       </section>
 
-      {/* Learning Path */}
-      <section aria-label="SPACEFORGE Learning Path">
+      {/* Section B — The Learning Journey */}
+      <section aria-label="The Learning Journey">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <span className="sf-eyebrow">Connected Workflow</span>
-            <h2 className="sf-h2" style={{ marginTop: 4 }}>Explore → Understand → Experiment → Solve → Document</h2>
+            <span className="sf-eyebrow">The Learning Journey</span>
+            <h2 className="sf-h2" style={{ marginTop: 4 }}>Three Steps from Observation to Decision</h2>
           </div>
-          <p className="sf-lead" style={{ fontSize: 14 }}>
-            Every stage links directly to a working engineering tool.
-          </p>
         </div>
 
-        <div className="sf-path-grid">
-          {LEARNING_PATH.map((item) => (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: 16,
+            marginTop: 18,
+          }}
+        >
+          {LEARNING_JOURNEY.map((item) => (
             <button
               key={item.step}
               type="button"
               className="sf-path-step"
               onClick={() => onNavigate(item.route)}
+              style={{ textAlign: 'left' }}
             >
               <div>
                 <div className="sf-mono" style={{ fontSize: 12, color: 'var(--sf-primary)', fontWeight: 600 }}>
                   {item.step}
                 </div>
                 <h3 className="sf-h3" style={{ marginTop: 6 }}>{item.title}</h3>
-                <p style={{ fontSize: 13, color: 'var(--sf-ink-muted)', marginTop: 6, marginBottom: 0 }}>
+                <p style={{ fontSize: 14, color: 'var(--sf-ink-muted)', marginTop: 6, marginBottom: 0 }}>
                   {item.desc}
                 </p>
               </div>
@@ -228,82 +261,207 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ experiments, onNavig
         </div>
       </section>
 
-      {/* Why SPACEFORGE Exists + Genuine Recent Work */}
-      <section className="sf-grid-2">
-        <div className="sf-surface" style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <span className="sf-eyebrow">Why SPACEFORGE Exists</span>
-          <h2 className="sf-h2">From Observation to Engineering Reasoning</h2>
-          <p style={{ margin: 0, color: 'var(--sf-ink-muted)', fontSize: 15 }}>
-            Space hardware is fascinating to observe. Understanding the engineering decisions behind it
-            is harder. SPACEFORGE connects hardware exploration with engineering experiments—so learners
-            can inspect real machines, change parameters, test assumptions, and understand the consequences.
-          </p>
-          <div className="sf-surface-soft" style={{ padding: 14, fontSize: 13, color: 'var(--sf-ink-muted)' }}>
-            <strong>Educational Scope:</strong> SPACEFORGE is an interactive educational simulation
-            platform. It is not certified spacecraft operations software or a replacement for
-            mission-qualified engineering tools.
+      {/* Section C — Featured Missions */}
+      <section aria-label="Featured Missions">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <span className="sf-eyebrow">Verified Catalogue · {SPACECRAFT_CATALOG.length} NASA Models</span>
+            <h2 className="sf-h2" style={{ marginTop: 4 }}>Featured Missions &amp; Hardware</h2>
           </div>
+          <button
+            type="button"
+            className="sf-btn sf-btn-secondary sf-btn-sm"
+            onClick={() => onNavigate('explore')}
+          >
+            View All {SPACECRAFT_CATALOG.length} Models →
+          </button>
         </div>
 
-        <div className="sf-surface" style={{ padding: 28, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <span className="sf-eyebrow">My Work</span>
-              <h2 className="sf-h2" style={{ marginTop: 4 }}>Recent Experiments</h2>
-            </div>
-            {experiments.length > 0 && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+            gap: 16,
+            marginTop: 18,
+          }}
+        >
+          {featuredMissions.map((craft) => (
+            <div
+              key={craft.id}
+              className="sf-surface"
+              style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}
+            >
+              <div>
+                <div className="sf-mono" style={{ fontSize: 11, color: 'var(--sf-primary)', fontWeight: 600 }}>
+                  {craft.launchYear} · {craft.organization}
+                </div>
+                <h3 className="sf-h3" style={{ marginTop: 6 }}>{craft.name}</h3>
+                <p style={{ fontSize: 13, color: 'var(--sf-ink-muted)', marginTop: 6, marginBottom: 0 }}>
+                  {craft.context}
+                </p>
+              </div>
               <button
                 type="button"
                 className="sf-btn sf-btn-ghost sf-btn-sm"
-                onClick={() => onNavigate('experiments')}
+                style={{ alignSelf: 'flex-start', paddingLeft: 0 }}
+                onClick={() => onNavigate('explore')}
               >
-                View All ({experiments.length})
+                Inspect 3D Model →
               </button>
-            )}
-          </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-          {experiments.length === 0 ? (
-            <div className="sf-surface-soft" style={{ padding: 24, textAlign: 'center' }}>
-              <p style={{ margin: 0, color: 'var(--sf-ink-muted)', fontSize: 14 }}>
-                No saved experiments yet. Run a rover power simulation in the Workshop and save it to
-                build your engineering library.
-              </p>
+      {/* Section D — Engineering Experiences */}
+      <section aria-label="Engineering Experiences">
+        <div>
+          <span className="sf-eyebrow">Core Modules</span>
+          <h2 className="sf-h2" style={{ marginTop: 4 }}>Engineering Experiences</h2>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gap: 16,
+            marginTop: 18,
+          }}
+        >
+          {EXPERIENCES.map((exp) => (
+            <div
+              key={exp.title}
+              className="sf-surface"
+              style={{ padding: 24, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 }}
+            >
+              <div>
+                <h3 className="sf-h3">{exp.title}</h3>
+                <p style={{ fontSize: 14, color: 'var(--sf-ink-muted)', marginTop: 8, marginBottom: 0 }}>
+                  {exp.desc}
+                </p>
+              </div>
               <button
                 type="button"
-                className="sf-btn sf-btn-primary sf-btn-sm"
-                style={{ marginTop: 14 }}
-                onClick={() => onNavigate('lab')}
+                className="sf-btn sf-btn-secondary sf-btn-sm"
+                style={{ alignSelf: 'flex-start' }}
+                onClick={() => onNavigate(exp.route)}
               >
-                Start Your First Experiment
+                {exp.cta} →
               </button>
             </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {experiments.slice(0, 3).map((exp) => (
-                <div
-                  key={exp.id}
-                  className="sf-surface-soft"
-                  style={{
-                    padding: '12px 16px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 12,
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: 14 }}>{exp.title}</div>
-                    <div className="sf-mono" style={{ fontSize: 12, color: 'var(--sf-ink-muted)' }}>
-                      {exp.config.name} · Net {exp.result.netDailyEnergyWh} Wh/day · Final SOC {exp.result.finalSocPct}%
-                    </div>
-                  </div>
-                  <span className={`sf-badge ${exp.result.viable ? 'sf-badge-success' : 'sf-badge-danger'}`}>
-                    {exp.result.viable ? 'Viable' : 'Depleted'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          ))}
+        </div>
+      </section>
+
+      {/* Section E — Mission Lab Showcase */}
+      <section
+        className="sf-deep-stage"
+        aria-label="Mission Lab Showcase"
+        style={{
+          padding: 32,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+          gap: 24,
+          alignItems: 'center',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <span
+            className="sf-badge"
+            style={{
+              alignSelf: 'flex-start',
+              background: 'rgba(57,200,192,0.16)',
+              color: '#39C8C0',
+              borderColor: 'rgba(57,200,192,0.4)',
+            }}
+          >
+            Flagship Interactive Simulation
+          </span>
+          <h2 className="sf-h2" style={{ color: '#F4F7F9', margin: 0 }}>
+            Interactive Mars Rover Mission Lab
+          </h2>
+          <p style={{ color: '#CBD5E1', fontSize: 15, margin: 0 }}>
+            Complete a 6-stage pre-launch readiness check, then drive Opportunity across Martian terrain
+            with WASD controls, Navcam capture, battery telemetry, and dust-storm failure scenarios.
+          </p>
+          <div style={{ marginTop: 6 }}>
+            <button
+              type="button"
+              className="sf-btn sf-btn-primary"
+              onClick={() => onNavigate('mission-lab')}
+            >
+              ENTER MISSION LAB
+            </button>
+          </div>
+        </div>
+
+        <div
+          style={{
+            padding: 20,
+            borderRadius: 12,
+            background: 'rgba(255,255,255,0.04)',
+            border: '1px solid rgba(255,255,255,0.12)',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            gap: 12,
+            color: '#E8EFEC',
+          }}
+        >
+          <div>
+            <div className="sf-mono" style={{ fontSize: 11, color: '#39C8C0' }}>PREPARATION</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 4 }}>6-Stage Readiness Gate</div>
+          </div>
+          <div>
+            <div className="sf-mono" style={{ fontSize: 11, color: '#39C8C0' }}>CONTROLS</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 4 }}>WASD Rover Driving</div>
+          </div>
+          <div>
+            <div className="sf-mono" style={{ fontSize: 11, color: '#39C8C0' }}>TELEMETRY</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 4 }}>Battery, Speed &amp; Heading</div>
+          </div>
+          <div>
+            <div className="sf-mono" style={{ fontSize: 11, color: '#39C8C0' }}>FAILURE LAB</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginTop: 4 }}>Dust Storm &amp; Comms Loss</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section F — Final CTA */}
+      <section
+        className="sf-surface"
+        aria-label="Final Call to Action"
+        style={{
+          padding: 32,
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 16,
+        }}
+      >
+        <div>
+          <h2 className="sf-h2" style={{ margin: 0 }}>
+            Your mission starts with an engineering decision.
+          </h2>
+          <p style={{ color: 'var(--sf-ink-muted)', marginTop: 6, marginBottom: 0, fontSize: 15 }}>
+            Inspect real NASA spacecraft or launch directly into the interactive Mars rover simulation.
+          </p>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <button
+            type="button"
+            className="sf-btn sf-btn-secondary"
+            onClick={() => onNavigate('explore')}
+          >
+            Explore Hardware
+          </button>
+          <button
+            type="button"
+            className="sf-btn sf-btn-primary"
+            onClick={() => onNavigate('mission-lab')}
+          >
+            Enter Mission Lab
+          </button>
         </div>
       </section>
     </div>

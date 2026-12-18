@@ -1,6 +1,6 @@
 import React, { Suspense, Component, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Stage, useGLTF } from '@react-three/drei';
+import { Html, OrbitControls, Stage, useGLTF } from '@react-three/drei';
 import { SPACECRAFT_CATALOG, type SpacecraftCatalogItem } from './modelCatalog';
 
 class ModelErrorBoundary extends Component<
@@ -31,6 +31,27 @@ class ModelErrorBoundary extends Component<
   }
 }
 
+function ModelLoader({ name }: { name: string }) {
+  return (
+    <Html center>
+      <div
+        style={{
+          padding: '10px 16px',
+          borderRadius: 8,
+          background: 'rgba(10, 22, 30, 0.88)',
+          border: '1px solid rgba(57, 200, 192, 0.35)',
+          color: '#E8EFEC',
+          fontFamily: 'var(--sf-font-mono)',
+          fontSize: 12,
+          whiteSpace: 'nowrap',
+        }}
+      >
+        Loading {name}...
+      </div>
+    </Html>
+  );
+}
+
 function LoadedModel({ path, wireframe }: { path: string; wireframe: boolean }) {
   const { scene } = useGLTF(path);
   React.useEffect(() => {
@@ -53,11 +74,43 @@ export const MissionExplorerPage: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <span className="sf-eyebrow">Verified NASA Hardware Catalogue</span>
+          <span className="sf-eyebrow">Verified NASA Hardware Catalogue · {SPACECRAFT_CATALOG.length} Models</span>
           <h1 className="sf-h2" style={{ marginTop: 4 }}>Explore Space Hardware</h1>
         </div>
-        <div className="sf-mono" style={{ fontSize: 12, color: 'var(--sf-ink-muted)' }}>
-          {SPACECRAFT_CATALOG.length} verified GLB models · NASA 3D Resources
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 280 }}>
+          <label
+            htmlFor="sf-spacecraft-select"
+            className="sf-mono"
+            style={{ fontSize: 11, color: 'var(--sf-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}
+          >
+            Select Spacecraft
+          </label>
+          <select
+            id="sf-spacecraft-select"
+            value={selected.id}
+            onChange={(e) => {
+              const next = SPACECRAFT_CATALOG.find((item) => item.id === e.target.value);
+              if (next) setSelected(next);
+            }}
+            style={{
+              padding: '10px 12px',
+              borderRadius: 8,
+              border: '1px solid var(--sf-border)',
+              background: 'var(--sf-surface)',
+              color: 'var(--sf-ink)',
+              fontFamily: 'var(--sf-font-mono)',
+              fontSize: 13,
+              fontWeight: 500,
+              cursor: 'pointer',
+            }}
+          >
+            {SPACECRAFT_CATALOG.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name} ({item.launchYear})
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -131,7 +184,7 @@ export const MissionExplorerPage: React.FC = () => {
           <div style={{ flex: 1, minHeight: 420 }}>
             <ModelErrorBoundary modelName={selected.name}>
               <Canvas key={`${selected.id}-${cameraKey}`} camera={{ position: [2.8, 1.8, 3.0], fov: 42 }} dpr={[1, 1.75]}>
-                <Suspense fallback={null}>
+                <Suspense fallback={<ModelLoader name={selected.name} />}>
                   <ambientLight intensity={0.85} />
                   <directionalLight position={[5, 8, 5]} intensity={1.4} />
                   <Stage environment={null} intensity={0.6} adjustCamera={1.2}>
@@ -188,47 +241,6 @@ export const MissionExplorerPage: React.FC = () => {
           </div>
         </aside>
       </div>
-
-      {/* Horizontal Hardware Gallery */}
-      <section aria-label="Hardware Selection Gallery">
-        <div className="sf-eyebrow" style={{ marginBottom: 10 }}>Select Hardware Model</div>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-            gap: 12,
-          }}
-        >
-          {SPACECRAFT_CATALOG.map((item) => {
-            const active = item.id === selected.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSelected(item)}
-                className="sf-surface"
-                style={{
-                  padding: 14,
-                  textAlign: 'left',
-                  cursor: 'pointer',
-                  borderColor: active ? 'var(--sf-primary)' : 'var(--sf-border)',
-                  background: active ? 'rgba(22, 123, 128, 0.08)' : 'var(--sf-surface)',
-                }}
-              >
-                <div className="sf-mono" style={{ fontSize: 11, color: 'var(--sf-primary)', fontWeight: 600 }}>
-                  {item.launchYear} · {item.organization}
-                </div>
-                <div style={{ fontWeight: 600, fontSize: 14, marginTop: 4, color: 'var(--sf-ink)' }}>
-                  {item.name}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--sf-ink-muted)', marginTop: 2 }}>
-                  {item.destination}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 };

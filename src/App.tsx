@@ -22,6 +22,7 @@ function isSpaceforgeDesktopPath(): boolean {
     const desktopSubroutes = [
       '/spaceforge/desktop',
       '/spaceforge/explore',
+      '/spaceforge/playground',
       '/spaceforge/lab',
       '/spaceforge/rescue',
       '/spaceforge/design',

@@ -1,14 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 export type SpaceforgeRoute =
   | 'overview'
   | 'explore'
-  | 'lab'
-  | 'rescue'
-  | 'design'
-  | 'orbital'
-  | 'experiments'
+  | 'playground'
   | 'mission-lab';
+
+export type PlaygroundMode = 'energy' | 'rescue' | 'orbit' | 'design' | 'saved';
 
 interface SpaceforgeLayoutProps {
   activeRoute: SpaceforgeRoute;
@@ -20,11 +18,7 @@ interface SpaceforgeLayoutProps {
 const NAV_ITEMS: { id: SpaceforgeRoute; label: string }[] = [
   { id: 'overview', label: 'Home' },
   { id: 'explore', label: 'Explore' },
-  { id: 'lab', label: 'Workshop' },
-  { id: 'rescue', label: 'Challenges' },
-  { id: 'orbital', label: 'Orbit' },
-  { id: 'design', label: 'Design' },
-  { id: 'experiments', label: 'My Work' },
+  { id: 'playground', label: 'Engineering Playground' },
   { id: 'mission-lab', label: 'Mission Lab' },
 ];
 
@@ -34,6 +28,13 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
   onReturnToStory,
   children,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleNavClick = (id: SpaceforgeRoute) => {
+    setMobileMenuOpen(false);
+    onNavigate(id);
+  };
+
   return (
     <div className="sf-shell">
       <header className="sf-topbar" role="banner">
@@ -42,13 +43,13 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
             <button
               type="button"
               className="sf-brand-btn"
-              onClick={() => onNavigate('overview')}
+              onClick={() => handleNavClick('overview')}
               aria-label="SPACEFORGE Home"
             >
               <span className="sf-brand-mark" aria-hidden="true">SF</span>
               <span className="sf-brand-text">
                 <span className="sf-brand-title">SPACEFORGE</span>
-                <span className="sf-brand-sub">Orbital Research Studio</span>
+                <span className="sf-brand-sub">Aerospace Engineering Lab</span>
               </span>
             </button>
           </div>
@@ -61,7 +62,7 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
                   key={item.id}
                   type="button"
                   className={`sf-topnav-item ${isActive ? 'is-active' : ''}`}
-                  onClick={() => onNavigate(item.id)}
+                  onClick={() => handleNavClick(item.id)}
                   aria-current={isActive ? 'page' : undefined}
                 >
                   {item.label}
@@ -74,9 +75,9 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
             <button
               type="button"
               className="sf-btn sf-btn-primary sf-btn-sm"
-              onClick={() => onNavigate('lab')}
+              onClick={() => handleNavClick('mission-lab')}
             >
-              New Experiment
+              Mission Lab
             </button>
             <button
               type="button"
@@ -86,8 +87,36 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
             >
               Legacy Story
             </button>
+            <button
+              type="button"
+              className="sf-mobile-menu-btn"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? '✕' : '☰'}
+            </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav className="sf-mobile-nav" aria-label="SPACEFORGE Mobile Navigation">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeRoute === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`sf-mobile-nav-item ${isActive ? 'is-active' : ''}`}
+                  onClick={() => handleNavClick(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        )}
       </header>
 
       <main className="sf-main" role="main">

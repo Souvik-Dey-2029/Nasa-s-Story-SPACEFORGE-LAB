@@ -1,6 +1,6 @@
-import { Component, Suspense, type ReactNode } from 'react';
+import { Component, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, SMAA } from '@react-three/postprocessing';
 import { useAdaptiveQuality } from '../lib/useAdaptiveQuality';
 import { SpaceBackground } from './SpaceBackground';
@@ -34,12 +34,37 @@ interface CinematicCanvasProps {
   onSelectHotspot?: (id: string) => void;
 }
 
+function ShaderPrewarmer({ stageKey }: { stageKey: number }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    const anyGl = gl as unknown as { compileAsync?: (s: THREE.Scene, c: THREE.Camera) => Promise<void> };
+    if (typeof anyGl.compileAsync === 'function') {
+      anyGl.compileAsync(scene, camera).catch(() => {});
+    }
+  }, [gl, scene, camera, stageKey]);
+  return null;
+}
+
 export function CinematicCanvas({
   progress,
   activeHotspotId = null,
   onSelectHotspot = () => {},
 }: CinematicCanvasProps) {
   const { config, tier } = useAdaptiveQuality();
+  const maxProgressRef = useRef(0);
+  if (progress > maxProgressRef.current) {
+    maxProgressRef.current = progress;
+  }
+  const maxP = maxProgressRef.current;
+  const stageKey =
+    (maxP >= 0.04 ? 1 : 0) +
+    (maxP >= 0.05 ? 1 : 0) +
+    (maxP >= 0.20 ? 1 : 0) +
+    (maxP >= 0.40 ? 1 : 0) +
+    (maxP >= 0.55 ? 1 : 0) +
+    (maxP >= 0.80 ? 1 : 0) +
+    (maxP >= 1.20 ? 1 : 0) +
+    (maxP >= 1.55 ? 1 : 0);
 
   // Only display fallback message if user has scrolled past the hero stage into 3D storytelling chapters
   const fallback = progress < 0.035 ? null : (
@@ -72,32 +97,64 @@ export function CinematicCanvas({
             {/* Dynamic Camera Animation Rig */}
             <CinematicCameraRig progress={progress} activeHotspotId={activeHotspotId} />
 
+            <ShaderPrewarmer stageKey={stageKey} />
+
             {/* Planetary Globes (Moon & Mars) */}
-            {progress < 1.35 && <PlanetStage progress={progress} />}
+            <group visible={progress < 1.35}>
+              <PlanetStage progress={progress} />
+            </group>
 
             {/* Realistic 3D Lunar Landscape for Apollo 11 Eagle Landing */}
-            {progress >= 0.05 && progress <= 0.42 && <LunarLandingStage progress={progress} />}
+            {maxP >= 0.05 && (
+              <group visible={progress >= 0.05 && progress <= 0.42}>
+                <LunarLandingStage progress={progress} />
+              </group>
+            )}
 
             {/* Realistic 3D Apennines & Lunar Landscape for Apollo 15 Rover Deployment */}
-            {progress >= 0.20 && progress <= 0.60 && <Apollo15RoverStage progress={progress} />}
+            {maxP >= 0.20 && (
+              <group visible={progress >= 0.20 && progress <= 0.60}>
+                <Apollo15RoverStage progress={progress} />
+              </group>
+            )}
 
             {/* Realistic 3D Oceanus Procellarum & Surveyor 3 Bouncing Landing */}
-            {progress >= 0.40 && progress <= 0.75 && <SurveyorLandingStage progress={progress} />}
+            {maxP >= 0.40 && (
+              <group visible={progress >= 0.40 && progress <= 0.75}>
+                <SurveyorLandingStage progress={progress} />
+              </group>
+            )}
 
             {/* Realistic 3D Ares Vallis & Mars Pathfinder / Sojourner Deployment */}
-            {progress >= 0.55 && progress <= 1.00 && <SojournerMarsStage progress={progress} />}
+            {maxP >= 0.55 && (
+              <group visible={progress >= 0.55 && progress <= 1.00}>
+                <SojournerMarsStage progress={progress} />
+              </group>
+            )}
 
             {/* Realistic 3D Gusev Crater & Meridiani Planum: Spirit & Opportunity Twin Explorers */}
-            {progress >= 0.80 && progress <= 1.40 && <SpiritOpportunityStage progress={progress} />}
+            {maxP >= 0.80 && (
+              <group visible={progress >= 0.80 && progress <= 1.40}>
+                <SpiritOpportunityStage progress={progress} />
+              </group>
+            )}
 
             {/* Realistic 3D Deep Space Heliocentric Orbit: Kepler Space Telescope */}
-            {progress >= 1.20 && progress <= 1.80 && <KeplerStage progress={progress} />}
+            {maxP >= 1.20 && (
+              <group visible={progress >= 1.20 && progress <= 1.80}>
+                <KeplerStage progress={progress} />
+              </group>
+            )}
 
             {/* Cinematic Epilogue: Visual Recollections & Earth in Deep Space */}
-            {progress >= 1.55 && <EpilogueStage progress={progress} />}
+            {maxP >= 1.55 && (
+              <group visible={progress >= 1.55}>
+                <EpilogueStage progress={progress} />
+              </group>
+            )}
 
             {/* 3D Spatial Story Road & Interactive Hardware Exhibitions */}
-            {progress >= 0.04 && (
+            {maxP >= 0.04 && (
               <SpatialStoryStage
                 progress={progress}
                 activeHotspotId={activeHotspotId}

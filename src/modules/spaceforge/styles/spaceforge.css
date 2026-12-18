@@ -485,3 +485,58 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+
+/* Responsive Mobile Navigation */
+.sf-mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface-2, #f8fafc);
+  color: var(--sf-ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.sf-mobile-nav {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--sf-border);
+  background: var(--sf-surface, #ffffff);
+}
+
+.sf-mobile-nav-item {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--sf-ink-muted);
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.sf-mobile-nav-item.is-active {
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--sf-primary);
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .sf-topnav {
+    display: none;
+  }
+  .sf-mobile-menu-btn {
+    display: inline-flex;
+  }
+  .sf-mobile-nav {
+    display: flex;
+  }
+}
