@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useFocusEffect, useRouter } from 'expo-router';
 import { DEFAULT_ROVER_CONFIG, simulateRoverPower } from '../../packages/spaceforge-core/src/index';
 import { MarsMissionViewport } from '../components/MarsMissionViewport';
+import { MarsNavMapModal } from '../components/MarsNavMapModal';
 import { ModelViewer3D } from '../components/ModelViewer3D';
 import { MARS_MISSIONS, type MarsMissionDef } from '../constants/marsMissionsData';
 import { SpaceforgeTheme } from '../constants/theme';
@@ -29,6 +30,10 @@ export default function MissionLabScreen() {
   const [points, setPoints] = useState(0);
   const [cameraMode, setCameraMode] = useState<'chase' | 'top' | 'rover'>('chase');
   const [dustStorm, setDustStorm] = useState(false);
+  const [hibernating, setHibernating] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [telemetryOpen, setTelemetryOpen] = useState(false);
+  const [roverPos, setRoverPos] = useState({ x: 0, z: 0 });
   const [statusLog, setStatusLog] = useState('Drive with joystick to a green Opportunity science beacon.');
 
   const PREP_STAGES = [
@@ -102,6 +107,11 @@ export default function MissionLabScreen() {
 
   const handleHibernate = () => {
     if (paused) return;
+    if (!hibernating) {
+      setHibernating(true);
+      setStatusLog('HIBERNATING: Movement locked, non-essential loads off.');
+      return;
+    }
     const baseGain = solarTilted ? 18 : 11;
     const gain = dustStorm ? Math.max(4, Math.round(baseGain * 0.4)) : baseGain;
     const nextSol = sol + 1;
@@ -109,11 +119,22 @@ export default function MissionLabScreen() {
     setSoc((v) => Math.min(100, v + gain));
     setSol(nextSol);
     setDustStorm(stormNext);
+    setHibernating(false);
     setStatusLog(
       stormNext
-        ? `Sol ${nextSol}: DUST STORM! +${gain}% SOC recovered.`
-        : `Sol ${nextSol}: Clear skies. Recovered +${gain}% SOC.`
+        ? `Woke up on Sol ${nextSol}: DUST STORM! +${gain}% SOC.`
+        : `Woke up on Sol ${nextSol}: Clear skies. +${gain}% SOC.`
     );
+  };
+
+  const handleComms = () => {
+    if (paused || hibernating) return;
+    const currentTask = selectedMission.tasks[Math.min(scienceCount, selectedMission.tasks.length - 1)];
+    if (currentTask?.requiresAction === 'transmit') {
+      handleScan();
+    } else {
+      setStatusLog('Comms link nominal. Complete science scans before final transmission.');
+    }
   };
 
   const handleCycleCamera = () => {
@@ -152,7 +173,7 @@ export default function MissionLabScreen() {
       <View style={styles.fullScreenWrap}>
         <MarsMissionViewport
           modelFile={selectedMission.roverModel}
-          paused={paused}
+          paused={paused || hibernating}
           solarTilted={solarTilted}
           cameraMode={cameraMode}
           dustStorm={dustStorm}
@@ -160,6 +181,7 @@ export default function MissionLabScreen() {
           onTelemetry={(t) => {
             setHeadingDeg(t.headingDeg);
             setNearWaypoint(t.nearWaypoint);
+            setRoverPos({ x: t.x, z: t.z });
           }}
           onDriveTick={(delta) => {
             setDistanceM((d) => Math.round(d + delta));
@@ -188,14 +210,23 @@ export default function MissionLabScreen() {
           <Pressable style={[styles.actionBtn, nearWaypoint && styles.actionBtnReady]} onPress={handleScan}>
             <Text style={styles.actionBtnText}>Scan</Text>
           </Pressable>
-          <Pressable style={styles.actionBtn} onPress={handleHibernate}>
-            <Text style={styles.actionBtnText}>Hibernate</Text>
+          <Pressable style={[styles.actionBtn, hibernating && styles.actionBtnReady]} onPress={handleHibernate}>
+            <Text style={styles.actionBtnText}>{hibernating ? 'Wake Up' : 'Hibernate'}</Text>
           </Pressable>
           <Pressable style={styles.actionBtn} onPress={handleTiltSolar}>
             <Text style={styles.actionBtnText}>{solarTilted ? 'Tilted' : 'Tilt Solar'}</Text>
           </Pressable>
+          <Pressable style={styles.actionBtn} onPress={() => setMapOpen(true)}>
+            <Text style={styles.actionBtnText}>Map</Text>
+          </Pressable>
+          <Pressable style={styles.actionBtn} onPress={handleComms}>
+            <Text style={styles.actionBtnText}>Comms</Text>
+          </Pressable>
           <Pressable style={styles.actionBtn} onPress={handleCycleCamera}>
             <Text style={styles.actionBtnText}>Cam: {cameraMode.toUpperCase()}</Text>
+          </Pressable>
+          <Pressable style={styles.actionBtn} onPress={() => setTelemetryOpen((t) => !t)}>
+            <Text style={styles.actionBtnText}>{telemetryOpen ? 'Hide HUD' : 'Systems'}</Text>
           </Pressable>
           <Pressable style={styles.actionBtn} onPress={() => setPaused((p) => !p)}>
             <Text style={styles.actionBtnText}>{paused ? 'Resume' : 'Pause'}</Text>
@@ -204,6 +235,32 @@ export default function MissionLabScreen() {
             <Text style={styles.actionBtnText}>End</Text>
           </Pressable>
         </View>
+
+        {telemetryOpen && (
+          <View style={styles.telemetryDrawer}>
+            <Text style={styles.taskTitle}>LIVE ROVER SYSTEMS</Text>
+            <Text style={styles.taskSub}>
+              POWER: {soc}% SOC · Solar {solarTilted ? 'Tilted (+20%)' : 'Flat'} · {dustStorm ? 'Storm (-60%)' : 'Clear'}
+            </Text>
+            <Text style={styles.taskSub}>
+              MOBILITY: {hibernating ? 'HIBERNATING' : 'ACTIVE'} · Dist {distanceM}m · Hdg {headingDeg}°
+            </Text>
+            <Text style={styles.taskSub}>
+              SCIENCE: {scienceCount}/{selectedMission.tasks.length} Tasks · {points} PTS
+            </Text>
+          </View>
+        )}
+
+        <MarsNavMapModal
+          visible={mapOpen}
+          onClose={() => setMapOpen(false)}
+          roverX={roverPos.x}
+          roverZ={roverPos.z}
+          headingDeg={headingDeg}
+          tasks={selectedMission.tasks}
+          completedCount={scienceCount}
+          dustStorm={dustStorm}
+        />
       </View>
     );
   }
@@ -431,4 +488,16 @@ const styles = StyleSheet.create({
     borderColor: SpaceforgeTheme.colors.white,
   },
   actionBtnText: { color: SpaceforgeTheme.colors.white, fontSize: 12, fontWeight: '700' },
+  telemetryDrawer: {
+    position: 'absolute',
+    top: 118,
+    left: 12,
+    right: 12,
+    backgroundColor: 'rgba(27, 35, 43, 0.94)',
+    borderRadius: 12,
+    padding: 12,
+    gap: 4,
+    borderWidth: 1,
+    borderColor: SpaceforgeTheme.colors.border,
+  },
 });
