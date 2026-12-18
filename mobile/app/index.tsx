@@ -21,7 +21,9 @@ export default function SplashScreen() {
         }
       }
       if (!active) return;
-      router.replace(done ? '/(tabs)' : '/onboarding');
+      setTimeout(() => {
+        if (active) router.replace(done ? '/(tabs)' : '/(tabs)');
+      }, 350);
     };
     init();
     return () => {
@@ -32,9 +34,9 @@ export default function SplashScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.center}>
-        <OrbitLoader dark size={64} />
-        <Text style={styles.brand}>SPACEFORGE LAB</Text>
-        <Text style={styles.tagline}>Explore. Experiment. Engineer.</Text>
+        <OrbitLoader size={64} />
+        <Text style={styles.brand}>SPACEFORGE</Text>
+        <Text style={styles.tagline}>Aerospace Engineering Lab</Text>
       </View>
       <Text style={styles.status}>Initializing workspace...</Text>
     </View>

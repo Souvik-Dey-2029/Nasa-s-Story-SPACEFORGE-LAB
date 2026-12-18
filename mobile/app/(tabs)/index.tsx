@@ -43,7 +43,7 @@ export default function HomeScreen() {
         <ContinueExperimentBanner
           title={recent.name}
           subtitle={`${recent.roverName} · ${recent.result.finalSocPct.toFixed(1)}% SOC`}
-          onPress={() => router.push('/(tabs)/work')}
+          onPress={() => router.push('/(tabs)/lab')}
         />
       ) : null}
 
@@ -56,15 +56,15 @@ export default function HomeScreen() {
         />
         <QuickActionTile
           icon="lab"
-          label="Engineering Lab"
+          label="Playground"
           tone="terracotta"
           onPress={() => router.push('/(tabs)/lab')}
         />
         <QuickActionTile
-          icon="challenges"
-          label="Challenges"
+          icon="mission"
+          label="Mission Lab"
           tone="terracotta"
-          onPress={() => router.push('/(tabs)/challenges')}
+          onPress={() => router.push('/mission-lab')}
         />
       </View>
 

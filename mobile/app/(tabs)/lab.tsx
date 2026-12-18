@@ -1,374 +1,498 @@
-import { useState } from 'react';
-import { useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import Slider from '@react-native-community/slider';
+import { useFocusEffect } from 'expo-router';
 import {
   DEFAULT_ROVER_CONFIG,
+  RESCUE_SCENARIOS,
   simulateRoverPower,
   type RoverConfig,
   type RoverSimulationResult,
 } from '../../../packages/spaceforge-core/src/index';
-import { AppIcon } from '../../components/AppIcons';
-import { OrbitLoader } from '../../components/OrbitLoader';
+import { ModelViewer3D } from '../../components/ModelViewer3D';
 import { HARDWARE_CATALOG } from '../../constants/hardwareCatalog';
 import { SpaceforgeTheme } from '../../constants/theme';
-import { saveExperiment } from '../../services/storage/experimentsDb';
+import {
+  deleteExperiment,
+  listExperiments,
+  saveExperiment,
+  type SavedExperiment,
+} from '../../services/storage/experimentsDb';
 
-type LabStep = 1 | 2 | 3 | 4;
-const STEPS: { id: LabStep; label: string }[] = [
-  { id: 1, label: 'Select' },
-  { id: 2, label: 'Configure' },
-  { id: 3, label: 'Run' },
-  { id: 4, label: 'Results' },
+type PlaygroundMode = 'ENERGY' | 'RESCUE' | 'ORBIT' | 'DESIGN' | 'SAVED';
+const MODES: PlaygroundMode[] = ['ENERGY', 'RESCUE', 'ORBIT', 'DESIGN', 'SAVED'];
+
+const PLAYGROUND_MODELS = HARDWARE_CATALOG.filter((h) => Boolean(h.modelFile));
+
+const CHASSIS_OPTS = [
+  { label: 'Lightweight', mass: 85, power: 15 },
+  { label: 'Standard MER', mass: 120, power: 20 },
+  { label: 'Heavy Science', mass: 175, power: 30 },
+];
+const SOLAR_OPTS = [
+  { label: 'Standard 110W', watts: 110, mass: 18 },
+  { label: 'High-Eff 140W', watts: 140, mass: 22 },
+  { label: 'Dual Wing 190W', watts: 190, mass: 30 },
+];
+const BATTERY_OPTS = [
+  { label: '700 Wh Li-ion', wh: 700, mass: 14 },
+  { label: '900 Wh Li-ion', wh: 900, mass: 18 },
+  { label: '1200 Wh Hi-Cap', wh: 1200, mass: 24 },
 ];
 
-const ROVER_OPTIONS = HARDWARE_CATALOG.filter((h) => h.category === 'Mars').slice(0, 4);
+export default function EngineeringPlaygroundScreen() {
+  const [mode, setMode] = useState<PlaygroundMode>('ENERGY');
+  const [selectedId, setSelectedId] = useState<string>(PLAYGROUND_MODELS[0]?.id ?? 'opportunity');
+  const selectedHardware =
+    PLAYGROUND_MODELS.find((h) => h.id === selectedId) ?? PLAYGROUND_MODELS[0];
 
-export default function EngineeringLabScreen() {
-  const router = useRouter();
-  const [step, setStep] = useState<LabStep>(1);
-  const [selectedId, setSelectedId] = useState<string>(ROVER_OPTIONS[0]?.id ?? 'opportunity');
+  // ENERGY mode state
   const [config, setConfig] = useState<RoverConfig>(DEFAULT_ROVER_CONFIG);
-  const [result, setResult] = useState<RoverSimulationResult | null>(null);
-  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [energyResult, setEnergyResult] = useState<RoverSimulationResult | null>(null);
   const [expName, setExpName] = useState('Rover Energy Test');
-  const [running, setRunning] = useState(false);
 
-  const selectedHardware = ROVER_OPTIONS.find((h) => h.id === selectedId) ?? ROVER_OPTIONS[0];
+  // RESCUE mode state
+  const [rescueIdx, setRescueIdx] = useState(0);
+  const rescueScenario = RESCUE_SCENARIOS[rescueIdx] ?? RESCUE_SCENARIOS[0];
+  const [rescueDriveHrs, setRescueDriveHrs] = useState(2);
+  const [rescueScienceHrs, setRescueScienceHrs] = useState(3);
+  const [rescueResult, setRescueResult] = useState<RoverSimulationResult | null>(null);
 
-  const handleRun = () => {
-    if (running) return;
-    setRunning(true);
-    setStep(3);
-    try {
-      const sim = simulateRoverPower({
-        ...config,
-        name: selectedHardware?.name ?? config.name,
-      });
-      setResult(sim);
-      setStep(4);
-    } finally {
-      setRunning(false);
-    }
+  // ORBIT mode state
+  const [planet, setPlanet] = useState<'Earth' | 'Mars'>('Mars');
+  const [altitudeKm, setAltitudeKm] = useState(400);
+
+  // DESIGN mode state
+  const [chassisIdx, setChassisIdx] = useState(0);
+  const [solarIdx, setSolarIdx] = useState(1);
+  const [batteryIdx, setBatteryIdx] = useState(1);
+
+  // SAVED mode state
+  const [savedItems, setSavedItems] = useState<SavedExperiment[]>([]);
+
+  const loadSaved = useCallback(() => {
+    listExperiments().then(setSavedItems);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadSaved();
+    }, [loadSaved])
+  );
+
+  const orbitMetrics = useMemo(() => {
+    const mu = planet === 'Earth' ? 398600.4418 : 42828.37; // km^3/s^2
+    const radius = (planet === 'Earth' ? 6371 : 3389.5) + altitudeKm;
+    const velocityKmS = Math.sqrt(mu / radius);
+    const periodSec = 2 * Math.PI * Math.sqrt(Math.pow(radius, 3) / mu);
+    const periodHr = periodSec / 3600;
+    const revsPerDay = 24 / periodHr;
+    return { velocityKmS, periodHr, revsPerDay };
+  }, [planet, altitudeKm]);
+
+  const designMetrics = useMemo(() => {
+    const c = CHASSIS_OPTS[chassisIdx];
+    const s = SOLAR_OPTS[solarIdx];
+    const b = BATTERY_OPTS[batteryIdx];
+    return {
+      totalMass: c.mass + s.mass + b.mass + 42,
+      peakPower: s.watts,
+      batteryWh: b.wh,
+      compatible: s.watts >= c.power * 3,
+    };
+  }, [chassisIdx, solarIdx, batteryIdx]);
+
+  const handleRunEnergy = () => {
+    const sim = simulateRoverPower({
+      ...config,
+      name: selectedHardware?.name ?? config.name,
+    });
+    setEnergyResult(sim);
   };
 
-  const handleSave = async () => {
-    const sim = result ?? simulateRoverPower(config);
+  const handleSaveEnergy = async () => {
+    const sim = energyResult ?? simulateRoverPower(config);
     const now = new Date().toISOString();
     await saveExperiment({
       id: `exp-${Date.now()}`,
       name: expName.trim() || 'Untitled Experiment',
-      roverName: selectedHardware?.name ?? config.name ?? 'Custom Rover',
+      roverName: selectedHardware?.name ?? 'Custom Rover',
       config,
       result: sim,
       createdAt: now,
       updatedAt: now,
     });
-    Alert.alert('Saved', 'Experiment saved to My Work.');
+    loadSaved();
+    Alert.alert('Saved', 'Experiment saved to Playground → Saved.');
+  };
+
+  const handleRunRescue = () => {
+    const sim = simulateRoverPower({
+      ...DEFAULT_ROVER_CONFIG,
+      driveHoursPerDay: rescueDriveHrs,
+      scienceHoursPerDay: rescueScienceHrs,
+    });
+    setRescueResult(sim);
+  };
+
+  const handleTransferDesign = () => {
+    setConfig((prev) => ({
+      ...prev,
+      solarPanelRatedW: designMetrics.peakPower,
+      batteryCapacityWh: designMetrics.batteryWh,
+    }));
+    setMode('ENERGY');
   };
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.stepper}>
-        {STEPS.map((s) => {
-          const active = step === s.id;
-          const done = step > s.id;
+      {/* Screen 9: Workspace Header + Spacecraft Selector + 3D Viewport */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.modelPills}>
+        {PLAYGROUND_MODELS.slice(0, 6).map((m) => {
+          const active = m.id === selectedId;
           return (
-            <View key={s.id} style={styles.stepItem}>
-              <View
-                style={[
-                  styles.stepCircle,
-                  active && styles.stepCircleActive,
-                  done && styles.stepCircleDone,
-                ]}
-              >
-                <Text style={styles.stepNum}>{s.id}</Text>
-              </View>
-              <Text style={[styles.stepLabel, active && styles.stepLabelActive]}>{s.label}</Text>
-            </View>
+            <Pressable
+              key={m.id}
+              onPress={() => setSelectedId(m.id)}
+              style={[styles.modelPill, active && styles.modelPillActive]}
+            >
+              <Text style={[styles.modelPillText, active && styles.modelPillTextActive]}>{m.name}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <ModelViewer3D
+        modelFile={selectedHardware?.modelFile}
+        modelName={selectedHardware?.name ?? 'Spacecraft'}
+        height={210}
+      />
+
+      {/* 5-Mode Selector */}
+      <View style={styles.modeBar}>
+        {MODES.map((m) => {
+          const active = mode === m;
+          return (
+            <Pressable
+              key={m}
+              onPress={() => setMode(m)}
+              style={[styles.modeBtn, active && styles.modeBtnActive]}
+            >
+              <Text style={[styles.modeText, active && styles.modeTextActive]}>{m}</Text>
+            </Pressable>
           );
         })}
       </View>
 
-      {step === 1 && (
-        <View style={styles.section}>
-          <Pressable
-            onPress={() => router.push('/mission-lab')}
-            style={[styles.selectCard, { borderColor: SpaceforgeTheme.colors.steelBlue, backgroundColor: SpaceforgeTheme.colors.tealSoft }]}
-            accessibilityRole="button"
-          >
-            <View style={styles.selectBody}>
-              <Text style={[styles.selectTitle, { color: SpaceforgeTheme.colors.steelBlue }]}>
-                Open Mission Lab Dashboards
-              </Text>
-              <Text style={styles.selectSub}>
-                Opportunity, Voyager 1, InSight & Apollo LM subsystems
-              </Text>
-            </View>
-            <AppIcon name="chevron-right" size={18} color={SpaceforgeTheme.colors.steelBlue} />
-          </Pressable>
-          <Text style={styles.heading}>Choose a Rover</Text>
-          {ROVER_OPTIONS.map((item) => {
-            const selected = item.id === selectedId;
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => setSelectedId(item.id)}
-                style={[styles.selectCard, selected && styles.selectCardActive]}
-                accessibilityRole="button"
-              >
-                <View style={styles.selectBody}>
-                  <Text style={styles.selectTitle}>{item.name}</Text>
-                  <Text style={styles.selectSub}>
-                    {item.mission} · {item.year}
-                  </Text>
-                </View>
-                {selected ? (
-                  <View style={styles.checkCircle}>
-                    <AppIcon name="check" size={14} color={SpaceforgeTheme.colors.white} />
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-          <Pressable
-            style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-            onPress={() => setStep(2)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryBtnText}>Next</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {step === 2 && (
-        <View style={styles.section}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.heading}>Configure Mission</Text>
-            <Pressable onPress={() => setStep(1)} accessibilityRole="button">
-              <Text style={styles.linkText}>Change rover</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.card}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.label}>Solar Panel Output</Text>
-              <Text style={styles.value}>{config.solarPanelRatedW} W</Text>
-            </View>
-            <Slider
-              minimumValue={20}
-              maximumValue={400}
-              step={5}
-              value={config.solarPanelRatedW}
-              onValueChange={(v) => setConfig((c) => ({ ...c, solarPanelRatedW: v }))}
-              minimumTrackTintColor={SpaceforgeTheme.colors.electricBlue}
-              maximumTrackTintColor={SpaceforgeTheme.colors.border}
-              thumbTintColor={SpaceforgeTheme.colors.electricBlue}
-            />
-
-            <View style={styles.rowBetween}>
-              <Text style={styles.label}>Effective Sunlight</Text>
-              <Text style={styles.value}>{config.effectiveSunlightHours.toFixed(1)} hrs/day</Text>
-            </View>
-            <Slider
-              minimumValue={0}
-              maximumValue={12}
-              step={0.5}
-              value={config.effectiveSunlightHours}
-              onValueChange={(v) => setConfig((c) => ({ ...c, effectiveSunlightHours: v }))}
-              minimumTrackTintColor={SpaceforgeTheme.colors.electricBlue}
-              maximumTrackTintColor={SpaceforgeTheme.colors.border}
-              thumbTintColor={SpaceforgeTheme.colors.electricBlue}
-            />
-
-            <View style={styles.rowBetween}>
-              <Text style={styles.label}>Drive Operating Time</Text>
-              <Text style={styles.value}>{config.driveHoursPerDay.toFixed(1)} hrs/day</Text>
-            </View>
-            <Slider
-              minimumValue={0}
-              maximumValue={10}
-              step={0.5}
-              value={config.driveHoursPerDay}
-              onValueChange={(v) => setConfig((c) => ({ ...c, driveHoursPerDay: v }))}
-              minimumTrackTintColor={SpaceforgeTheme.colors.electricBlue}
-              maximumTrackTintColor={SpaceforgeTheme.colors.border}
-              thumbTintColor={SpaceforgeTheme.colors.electricBlue}
-            />
-
-            <View style={styles.rowBetween}>
-              <Text style={styles.label}>Battery Capacity</Text>
-              <Text style={styles.value}>{config.batteryCapacityWh} Wh</Text>
-            </View>
-            <Slider
-              minimumValue={100}
-              maximumValue={2000}
-              step={50}
-              value={config.batteryCapacityWh}
-              onValueChange={(v) => setConfig((c) => ({ ...c, batteryCapacityWh: v }))}
-              minimumTrackTintColor={SpaceforgeTheme.colors.electricBlue}
-              maximumTrackTintColor={SpaceforgeTheme.colors.border}
-              thumbTintColor={SpaceforgeTheme.colors.electricBlue}
-            />
-          </View>
-
-          <Pressable
-            style={styles.advancedToggle}
-            onPress={() => setShowAdvanced((s) => !s)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.advancedText}>
-              {showAdvanced ? 'Hide Advanced Settings' : 'Advanced Settings'}
-            </Text>
-          </Pressable>
-
-          {showAdvanced && (
-            <View style={styles.card}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.label}>Mission Duration</Text>
-                <Text style={styles.value}>{config.missionDurationDays} sols</Text>
-              </View>
-              <Slider
-                minimumValue={1}
-                maximumValue={30}
-                step={1}
-                value={config.missionDurationDays}
-                onValueChange={(v) => setConfig((c) => ({ ...c, missionDurationDays: v }))}
-                minimumTrackTintColor={SpaceforgeTheme.colors.cyan}
-                maximumTrackTintColor={SpaceforgeTheme.colors.border}
-                thumbTintColor={SpaceforgeTheme.colors.cyan}
-              />
-
-              <View style={styles.rowBetween}>
-                <Text style={styles.label}>Dust Attenuation</Text>
-                <Text style={styles.value}>{Math.round(config.environmentalFactor * 100)}%</Text>
-              </View>
-              <Slider
-                minimumValue={0.2}
-                maximumValue={1.0}
-                step={0.05}
-                value={config.environmentalFactor}
-                onValueChange={(v) =>
-                  setConfig((c) => ({ ...c, environmentalFactor: Number(v.toFixed(2)) }))
-                }
-                minimumTrackTintColor={SpaceforgeTheme.colors.cyan}
-                maximumTrackTintColor={SpaceforgeTheme.colors.border}
-                thumbTintColor={SpaceforgeTheme.colors.cyan}
-              />
-            </View>
-          )}
-
-          <Pressable
-            style={({ pressed }) => [styles.primaryBtn, (pressed || running) && styles.pressed]}
-            onPress={handleRun}
-            disabled={running}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryBtnText}>Run Simulation</Text>
-          </Pressable>
-        </View>
-      )}
-
-      {step === 3 && (
-        <View style={styles.loadingStage}>
-          <OrbitLoader label="Simulating Mission..." dark size={56} />
-          <Text style={styles.loadingNote}>Calculating power generation & battery state</Text>
-        </View>
-      )}
-
-      {step === 4 && result && (
-        <View style={styles.section}>
-          <View
-            style={[
-              styles.statusBanner,
-              result.viable ? styles.statusSuccess : styles.statusDanger,
-            ]}
-          >
-            <Text
-              style={[
-                styles.statusTitle,
-                {
-                  color: result.viable
-                    ? SpaceforgeTheme.colors.success
-                    : SpaceforgeTheme.colors.danger,
-                },
-              ]}
-            >
-              {result.viable ? 'MISSION VIABLE' : 'ENERGY DEFICIT'}
-            </Text>
-            <Text style={styles.statusSub}>
-              {result.warnings[0] ??
-                (result.viable
-                  ? 'The rover completes the mission with sufficient energy reserve.'
-                  : 'Daily consumption exceeds solar generation.')}
-            </Text>
-          </View>
-
-          <View style={styles.metricGrid}>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricLabel}>Daily Generation</Text>
-              <Text style={styles.metricVal}>{result.dailyGenerationWh.toFixed(1)} Wh</Text>
-            </View>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricLabel}>Daily Consumption</Text>
-              <Text style={styles.metricVal}>{result.dailyConsumptionWh.toFixed(1)} Wh</Text>
-            </View>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricLabel}>Mission Duration</Text>
-              <Text style={styles.metricVal}>{result.timeline.length} sols</Text>
-            </View>
-            <View style={styles.metricBox}>
-              <Text style={styles.metricLabel}>Final Battery</Text>
-              <Text style={styles.metricVal}>{result.finalSocPct.toFixed(1)}%</Text>
-            </View>
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.chartLabel}>Battery State of Charge (SOC)</Text>
-            <View style={styles.chartRow}>
-              {result.timeline.slice(0, 14).map((pt) => (
-                <View key={pt.day} style={styles.barCol}>
-                  <View
-                    style={[
-                      styles.barFill,
-                      {
-                        height: Math.max(4, Math.round((pt.socPct / 100) * 64)),
-                        backgroundColor:
-                          pt.socPct > 30
-                            ? SpaceforgeTheme.colors.electricBlue
-                            : SpaceforgeTheme.colors.danger,
-                      },
-                    ]}
-                  />
-                </View>
-              ))}
-            </View>
-          </View>
-
+      {/* SCREEN 10: ENERGY MODE */}
+      {mode === 'ENERGY' && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Energy Simulation</Text>
           <TextInput
-            style={styles.nameInput}
+            style={styles.input}
             value={expName}
             onChangeText={setExpName}
             placeholder="Experiment name"
-            placeholderTextColor={SpaceforgeTheme.colors.textMuted}
+            placeholderTextColor={SpaceforgeTheme.colors.textSecondary}
           />
 
-          <View style={styles.actionRow}>
-            <Pressable
-              style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-              onPress={() => setStep(2)}
-              accessibilityRole="button"
-            >
-              <Text style={styles.secondaryBtnText}>Improve Design</Text>
-            </Pressable>
-            <Pressable
-              style={({ pressed }) => [styles.primaryBtnFlex, pressed && styles.pressed]}
-              onPress={handleSave}
-              accessibilityRole="button"
-            >
-              <Text style={styles.primaryBtnText}>Save Experiment</Text>
-            </Pressable>
+          <View style={styles.sliderRow}>
+            <Text style={styles.label}>Solar Output: {Math.round(config.solarPanelRatedW)} W</Text>
+            <Slider
+              minimumValue={60}
+              maximumValue={240}
+              value={config.solarPanelRatedW}
+              onValueChange={(v) => setConfig((p) => ({ ...p, solarPanelRatedW: Math.round(v) }))}
+              minimumTrackTintColor={SpaceforgeTheme.colors.primaryOrange}
+              thumbTintColor={SpaceforgeTheme.colors.primaryOrange}
+            />
           </View>
+
+          <View style={styles.sliderRow}>
+            <Text style={styles.label}>Sunlight: {config.effectiveSunlightHours.toFixed(1)} hrs/sol</Text>
+            <Slider
+              minimumValue={2}
+              maximumValue={10}
+              value={config.effectiveSunlightHours}
+              onValueChange={(v) => setConfig((p) => ({ ...p, effectiveSunlightHours: Number(v.toFixed(1)) }))}
+              minimumTrackTintColor={SpaceforgeTheme.colors.primaryOrange}
+              thumbTintColor={SpaceforgeTheme.colors.primaryOrange}
+            />
+          </View>
+
+          <View style={styles.sliderRow}>
+            <Text style={styles.label}>Battery Capacity: {Math.round(config.batteryCapacityWh)} Wh</Text>
+            <Slider
+              minimumValue={400}
+              maximumValue={1600}
+              value={config.batteryCapacityWh}
+              onValueChange={(v) => setConfig((p) => ({ ...p, batteryCapacityWh: Math.round(v) }))}
+              minimumTrackTintColor={SpaceforgeTheme.colors.technicalTeal}
+              thumbTintColor={SpaceforgeTheme.colors.technicalTeal}
+            />
+          </View>
+
+          <View style={styles.sliderRow}>
+            <Text style={styles.label}>Drive Hours: {config.driveHoursPerDay.toFixed(1)} hrs/sol</Text>
+            <Slider
+              minimumValue={0}
+              maximumValue={6}
+              value={config.driveHoursPerDay}
+              onValueChange={(v) => setConfig((p) => ({ ...p, driveHoursPerDay: Number(v.toFixed(1)) }))}
+              minimumTrackTintColor={SpaceforgeTheme.colors.technicalTeal}
+              thumbTintColor={SpaceforgeTheme.colors.technicalTeal}
+            />
+          </View>
+
+          <Pressable style={styles.primaryBtn} onPress={handleRunEnergy}>
+            <Text style={styles.primaryBtnText}>Run Simulation</Text>
+          </Pressable>
+
+          {energyResult && (
+            <View style={styles.metricsGrid}>
+              <View style={styles.metricBox}>
+                <Text style={styles.metricLabel}>Final SOC</Text>
+                <Text style={styles.metricVal}>{energyResult.finalSocPct.toFixed(1)}%</Text>
+              </View>
+              <View style={styles.metricBox}>
+                <Text style={styles.metricLabel}>Min SOC</Text>
+                <Text style={styles.metricVal}>{energyResult.minSocPct.toFixed(1)}%</Text>
+              </View>
+              <View style={styles.metricBox}>
+                <Text style={styles.metricLabel}>Viability</Text>
+                <Text style={styles.metricVal}>{energyResult.viable ? 'VIABLE' : 'AT RISK'}</Text>
+              </View>
+            </View>
+          )}
+
+          <Pressable style={styles.secondaryBtn} onPress={handleSaveEnergy}>
+            <Text style={styles.secondaryBtnText}>Save Experiment</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* SCREEN 11: RESCUE MODE */}
+      {mode === 'RESCUE' && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Mission Rescue</Text>
+          <View style={styles.chipRow}>
+            {RESCUE_SCENARIOS.map((sc, idx) => (
+              <Pressable
+                key={sc.id}
+                onPress={() => {
+                  setRescueIdx(idx);
+                  setRescueResult(null);
+                }}
+                style={[styles.chip, rescueIdx === idx && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, rescueIdx === idx && styles.chipTextActive]}>
+                  {sc.title}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <Text style={styles.body}>{rescueScenario?.briefing}</Text>
+
+          <View style={styles.sliderRow}>
+            <Text style={styles.label}>Drive Hours: {rescueDriveHrs.toFixed(1)} hrs</Text>
+            <Slider
+              minimumValue={0}
+              maximumValue={5}
+              value={rescueDriveHrs}
+              onValueChange={(v) => setRescueDriveHrs(Number(v.toFixed(1)))}
+              minimumTrackTintColor={SpaceforgeTheme.colors.primaryOrange}
+              thumbTintColor={SpaceforgeTheme.colors.primaryOrange}
+            />
+          </View>
+
+          <View style={styles.sliderRow}>
+            <Text style={styles.label}>Science Hours: {rescueScienceHrs.toFixed(1)} hrs</Text>
+            <Slider
+              minimumValue={0}
+              maximumValue={6}
+              value={rescueScienceHrs}
+              onValueChange={(v) => setRescueScienceHrs(Number(v.toFixed(1)))}
+              minimumTrackTintColor={SpaceforgeTheme.colors.technicalTeal}
+              thumbTintColor={SpaceforgeTheme.colors.technicalTeal}
+            />
+          </View>
+
+          <Pressable style={styles.primaryBtn} onPress={handleRunRescue}>
+            <Text style={styles.primaryBtnText}>Run Rescue Simulation</Text>
+          </Pressable>
+
+          {rescueResult && (
+            <View
+              style={[
+                styles.statusBanner,
+                {
+                  backgroundColor: rescueResult.viable
+                    ? SpaceforgeTheme.colors.successSoft
+                    : SpaceforgeTheme.colors.dangerSoft,
+                },
+              ]}
+            >
+              <Text style={styles.statusTitle}>
+                {rescueResult.viable ? 'Mission Successful' : 'Mission Failed'} · Final SOC:{' '}
+                {rescueResult.finalSocPct.toFixed(1)}%
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* SCREEN 12: ORBIT MODE */}
+      {mode === 'ORBIT' && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Orbital Experiment</Text>
+          <View style={styles.chipRow}>
+            {(['Earth', 'Mars'] as const).map((p) => (
+              <Pressable
+                key={p}
+                onPress={() => setPlanet(p)}
+                style={[styles.chip, planet === p && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, planet === p && styles.chipTextActive]}>{p}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={styles.sliderRow}>
+            <Text style={styles.label}>Altitude: {Math.round(altitudeKm)} km</Text>
+            <Slider
+              minimumValue={200}
+              maximumValue={2000}
+              value={altitudeKm}
+              onValueChange={(v) => setAltitudeKm(Math.round(v))}
+              minimumTrackTintColor={SpaceforgeTheme.colors.primaryOrange}
+              thumbTintColor={SpaceforgeTheme.colors.primaryOrange}
+            />
+          </View>
+
+          <View style={styles.metricsGrid}>
+            <View style={styles.metricBox}>
+              <Text style={styles.metricLabel}>Velocity</Text>
+              <Text style={styles.metricVal}>{orbitMetrics.velocityKmS.toFixed(2)} km/s</Text>
+            </View>
+            <View style={styles.metricBox}>
+              <Text style={styles.metricLabel}>Period</Text>
+              <Text style={styles.metricVal}>{orbitMetrics.periodHr.toFixed(2)} hr</Text>
+            </View>
+            <View style={styles.metricBox}>
+              <Text style={styles.metricLabel}>Orbits/Day</Text>
+              <Text style={styles.metricVal}>{orbitMetrics.revsPerDay.toFixed(1)}</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* SCREEN 13: DESIGN MODE */}
+      {mode === 'DESIGN' && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Rover Design Studio</Text>
+          <Text style={styles.label}>Chassis</Text>
+          <View style={styles.chipRow}>
+            {CHASSIS_OPTS.map((c, idx) => (
+              <Pressable
+                key={c.label}
+                onPress={() => setChassisIdx(idx)}
+                style={[styles.chip, chassisIdx === idx && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, chassisIdx === idx && styles.chipTextActive]}>{c.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Text style={styles.label}>Solar Array</Text>
+          <View style={styles.chipRow}>
+            {SOLAR_OPTS.map((s, idx) => (
+              <Pressable
+                key={s.label}
+                onPress={() => setSolarIdx(idx)}
+                style={[styles.chip, solarIdx === idx && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, solarIdx === idx && styles.chipTextActive]}>{s.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <Text style={styles.label}>Battery</Text>
+          <View style={styles.chipRow}>
+            {BATTERY_OPTS.map((b, idx) => (
+              <Pressable
+                key={b.label}
+                onPress={() => setBatteryIdx(idx)}
+                style={[styles.chip, batteryIdx === idx && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, batteryIdx === idx && styles.chipTextActive]}>{b.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          <View style={styles.metricsGrid}>
+            <View style={styles.metricBox}>
+              <Text style={styles.metricLabel}>Total Mass</Text>
+              <Text style={styles.metricVal}>{designMetrics.totalMass} kg</Text>
+            </View>
+            <View style={styles.metricBox}>
+              <Text style={styles.metricLabel}>Peak Power</Text>
+              <Text style={styles.metricVal}>{designMetrics.peakPower} W</Text>
+            </View>
+            <View style={styles.metricBox}>
+              <Text style={styles.metricLabel}>Status</Text>
+              <Text style={styles.metricVal}>{designMetrics.compatible ? 'OK' : 'CHECK'}</Text>
+            </View>
+          </View>
+
+          <Pressable style={styles.primaryBtn} onPress={handleTransferDesign}>
+            <Text style={styles.primaryBtnText}>Transfer to Energy Mode</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {/* SCREEN 14: SAVED WORK */}
+      {mode === 'SAVED' && (
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>My Experiments</Text>
+          {savedItems.length === 0 ? (
+            <Text style={styles.body}>No saved experiments yet. Run an Energy simulation and save it.</Text>
+          ) : (
+            savedItems.map((item) => (
+              <View key={item.id} style={styles.savedRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.savedTitle}>{item.name}</Text>
+                  <Text style={styles.savedSub}>
+                    {item.roverName} · {item.result.finalSocPct.toFixed(1)}% SOC
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => {
+                    setConfig(item.config);
+                    setEnergyResult(item.result);
+                    setMode('ENERGY');
+                  }}
+                  style={styles.smallBtn}
+                >
+                  <Text style={styles.smallBtnText}>Open</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => Share.share({ message: JSON.stringify(item, null, 2) })}
+                  style={styles.smallBtn}
+                >
+                  <Text style={styles.smallBtnText}>JSON</Text>
+                </Pressable>
+                <Pressable
+                  onPress={async () => {
+                    await deleteExperiment(item.id);
+                    loadSaved();
+                  }}
+                  style={styles.smallBtn}
+                >
+                  <Text style={[styles.smallBtnText, { color: SpaceforgeTheme.colors.danger }]}>Del</Text>
+                </Pressable>
+              </View>
+            ))
+          )}
         </View>
       )}
     </ScrollView>
@@ -376,282 +500,119 @@ export default function EngineeringLabScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: SpaceforgeTheme.colors.canvas,
-  },
-  content: {
-    padding: SpaceforgeTheme.spacing.lg,
-    paddingBottom: 36,
-    gap: 18,
-  },
-  stepper: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
-    borderRadius: SpaceforgeTheme.radii.card,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    padding: 12,
-  },
-  stepItem: {
-    alignItems: 'center',
-    gap: 4,
-    flex: 1,
-  },
-  stepCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+  container: { flex: 1, backgroundColor: SpaceforgeTheme.colors.canvas },
+  content: { padding: 16, paddingBottom: 32, gap: 14 },
+  modelPills: { gap: 8, paddingVertical: 2 },
+  modelPill: {
     backgroundColor: SpaceforgeTheme.colors.surface,
     borderWidth: 1,
     borderColor: SpaceforgeTheme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
   },
-  stepCircleActive: {
-    backgroundColor: SpaceforgeTheme.colors.brandBlue,
-    borderColor: SpaceforgeTheme.colors.electricBlue,
+  modelPillActive: {
+    backgroundColor: SpaceforgeTheme.colors.lightOrange,
+    borderColor: SpaceforgeTheme.colors.primaryOrange,
   },
-  stepCircleDone: {
-    backgroundColor: SpaceforgeTheme.colors.success,
-    borderColor: SpaceforgeTheme.colors.success,
-  },
-  stepNum: {
-    color: SpaceforgeTheme.colors.textPrimary,
-    fontSize: 12,
-    fontWeight: '700',
-    fontFamily: SpaceforgeTheme.fonts.mono,
-  },
-  stepLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.textMuted,
-  },
-  stepLabelActive: {
-    color: SpaceforgeTheme.colors.textPrimary,
-  },
-  section: {
-    gap: 12,
-  },
-  heading: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
-  },
-  linkText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.electricBlue,
-  },
-  selectCard: {
-    backgroundColor: SpaceforgeTheme.colors.surface,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    borderRadius: SpaceforgeTheme.radii.card,
-    padding: 16,
+  modelPillText: { color: SpaceforgeTheme.colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  modelPillTextActive: { color: SpaceforgeTheme.colors.primaryOrange },
+  modeBar: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  selectCardActive: {
-    borderColor: SpaceforgeTheme.colors.electricBlue,
-    backgroundColor: SpaceforgeTheme.colors.card,
-  },
-  selectBody: {
-    flex: 1,
-    gap: 2,
-  },
-  selectTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
-  },
-  selectSub: {
-    fontSize: 12,
-    color: SpaceforgeTheme.colors.textSecondary,
-  },
-  checkCircle: {
-    width: 24,
-    height: 24,
+    backgroundColor: SpaceforgeTheme.colors.surfaceMuted,
     borderRadius: 12,
-    backgroundColor: SpaceforgeTheme.colors.brandBlue,
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: 4,
+    gap: 4,
   },
+  modeBtn: { flex: 1, minHeight: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  modeBtnActive: { backgroundColor: SpaceforgeTheme.colors.surface },
+  modeText: { color: SpaceforgeTheme.colors.textSecondary, fontSize: 11, fontWeight: '700' },
+  modeTextActive: { color: SpaceforgeTheme.colors.primaryOrange },
   card: {
     backgroundColor: SpaceforgeTheme.colors.surface,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: SpaceforgeTheme.colors.border,
-    borderRadius: SpaceforgeTheme.radii.card,
     padding: 16,
-    gap: 10,
-  },
-  rowBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: SpaceforgeTheme.colors.textPrimary,
-  },
-  value: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.electricBlue,
-    fontFamily: SpaceforgeTheme.fonts.mono,
-  },
-  advancedToggle: {
-    backgroundColor: SpaceforgeTheme.colors.surface,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    borderRadius: SpaceforgeTheme.radii.input,
-    padding: 14,
-  },
-  advancedText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
-  },
-  primaryBtn: {
-    backgroundColor: SpaceforgeTheme.colors.brandBlue,
-    borderRadius: SpaceforgeTheme.radii.button,
-    minHeight: 50,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  primaryBtnFlex: {
-    flex: 1,
-    backgroundColor: SpaceforgeTheme.colors.brandBlue,
-    borderRadius: SpaceforgeTheme.radii.button,
-    minHeight: 48,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  primaryBtnText: {
-    color: SpaceforgeTheme.colors.white,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  loadingStage: {
-    backgroundColor: SpaceforgeTheme.colors.surface,
-    borderRadius: SpaceforgeTheme.radii.card,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    padding: 36,
-    alignItems: 'center',
     gap: 12,
   },
-  loadingNote: {
-    color: SpaceforgeTheme.colors.textSecondary,
-    fontSize: 13,
-  },
-  statusBanner: {
-    borderRadius: SpaceforgeTheme.radii.card,
-    padding: 16,
+  cardTitle: { color: SpaceforgeTheme.colors.textPrimary, fontSize: 18, fontWeight: '700' },
+  input: {
+    backgroundColor: SpaceforgeTheme.colors.canvas,
+    borderRadius: 10,
     borderWidth: 1,
     borderColor: SpaceforgeTheme.colors.border,
-    gap: 4,
-  },
-  statusSuccess: {
-    backgroundColor: SpaceforgeTheme.colors.successSoft,
-  },
-  statusDanger: {
-    backgroundColor: SpaceforgeTheme.colors.dangerSoft,
-  },
-  statusTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.6,
-  },
-  statusSub: {
-    fontSize: 13,
-    lineHeight: 19,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     color: SpaceforgeTheme.colors.textPrimary,
+    fontSize: 14,
   },
-  metricGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
+  sliderRow: { gap: 4 },
+  label: { color: SpaceforgeTheme.colors.textPrimary, fontSize: 13, fontWeight: '600' },
+  body: { color: SpaceforgeTheme.colors.textSecondary, fontSize: 13, lineHeight: 19 },
+  primaryBtn: {
+    backgroundColor: SpaceforgeTheme.colors.primaryOrange,
+    borderRadius: 12,
+    minHeight: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  primaryBtnText: { color: SpaceforgeTheme.colors.white, fontSize: 14, fontWeight: '700' },
+  secondaryBtn: {
+    backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
+    borderRadius: 12,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryBtnText: { color: SpaceforgeTheme.colors.textPrimary, fontSize: 13, fontWeight: '600' },
+  metricsGrid: { flexDirection: 'row', gap: 8 },
   metricBox: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    backgroundColor: SpaceforgeTheme.colors.surface,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    borderRadius: SpaceforgeTheme.radii.card,
-    padding: 14,
+    flex: 1,
+    backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
+    borderRadius: 12,
+    padding: 10,
     gap: 4,
   },
-  metricLabel: {
-    fontSize: 12,
-    color: SpaceforgeTheme.colors.textSecondary,
-  },
+  metricLabel: { color: SpaceforgeTheme.colors.textSecondary, fontSize: 11, fontWeight: '600' },
   metricVal: {
-    fontSize: 17,
-    fontWeight: '700',
     color: SpaceforgeTheme.colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '700',
     fontFamily: SpaceforgeTheme.fonts.mono,
   },
-  chartLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: SpaceforgeTheme.colors.textPrimary,
-  },
-  chartRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    height: 76,
-    gap: 4,
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
     backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
-    borderRadius: SpaceforgeTheme.radii.sm,
-    paddingHorizontal: 8,
-    paddingBottom: 8,
-    paddingTop: 8,
-  },
-  barCol: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  barFill: {
-    width: '100%',
-    borderRadius: 3,
-  },
-  nameInput: {
-    backgroundColor: SpaceforgeTheme.colors.surface,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderWidth: 1,
     borderColor: SpaceforgeTheme.colors.border,
-    borderRadius: SpaceforgeTheme.radii.input,
-    paddingHorizontal: 14,
-    minHeight: 46,
-    color: SpaceforgeTheme.colors.textPrimary,
-    fontSize: 14,
   },
-  actionRow: {
+  chipActive: {
+    backgroundColor: SpaceforgeTheme.colors.lightOrange,
+    borderColor: SpaceforgeTheme.colors.primaryOrange,
+  },
+  chipText: { color: SpaceforgeTheme.colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipTextActive: { color: SpaceforgeTheme.colors.primaryOrange },
+  statusBanner: { borderRadius: 12, padding: 12 },
+  statusTitle: { color: SpaceforgeTheme.colors.textPrimary, fontSize: 13, fontWeight: '700' },
+  savedRow: {
     flexDirection: 'row',
-    gap: 10,
-  },
-  secondaryBtn: {
-    flex: 1,
-    backgroundColor: SpaceforgeTheme.colors.surface,
-    borderWidth: 1,
-    borderColor: SpaceforgeTheme.colors.border,
-    borderRadius: SpaceforgeTheme.radii.button,
-    minHeight: 48,
-    justifyContent: 'center',
     alignItems: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: SpaceforgeTheme.colors.border,
   },
-  secondaryBtnText: {
-    color: SpaceforgeTheme.colors.textPrimary,
-    fontSize: 14,
-    fontWeight: '600',
+  savedTitle: { color: SpaceforgeTheme.colors.textPrimary, fontSize: 14, fontWeight: '600' },
+  savedSub: { color: SpaceforgeTheme.colors.textSecondary, fontSize: 12 },
+  smallBtn: {
+    backgroundColor: SpaceforgeTheme.colors.backgroundSecondary,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
+  smallBtnText: { color: SpaceforgeTheme.colors.textPrimary, fontSize: 12, fontWeight: '600' },
 });

@@ -23,6 +23,8 @@ import { SPACECRAFT_CATALOG, type SpacecraftCatalogItem } from '../explorer/mode
 import { SocChart } from '../components/SocChart';
 import { exportExperimentJson } from '../data/storage';
 import type { PlaygroundMode } from '../layouts/SpaceforgeLayout';
+import { computeModelVisualFeedback } from './modelInteractionMap';
+import { OrbitScene3D } from './OrbitScene3D';
 
 interface EngineeringPlaygroundPageProps {
   initialMode?: PlaygroundMode;
@@ -140,6 +142,10 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
   const energyResult = energyComparison.modified;
   const energyGuidance = useMemo(
     () => generateMentorExplanation({ module: 'engineering-lab', config: energyConfig, result: energyResult }),
+    [energyConfig, energyResult]
+  );
+  const visualFeedback = useMemo(
+    () => computeModelVisualFeedback(energyConfig, energyResult),
     [energyConfig, energyResult]
   );
 
@@ -399,20 +405,87 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
             </div>
           </div>
 
-          <div style={{ flex: 1, minHeight: 360 }}>
+          <div style={{ flex: 1, minHeight: 360, position: 'relative' }}>
+            {visualFeedback.dustOpacity > 0.02 && (mode === 'energy' || mode === 'rescue') && (
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  pointerEvents: 'none',
+                  background: `radial-gradient(circle, rgba(212, 119, 78, ${visualFeedback.dustOpacity * 0.35}) 0%, rgba(17, 24, 32, ${visualFeedback.dustOpacity * 0.55}) 100%)`,
+                  zIndex: 2,
+                }}
+              />
+            )}
             <ViewportErrorBoundary modelName={selectedCraft.name}>
-              <Canvas key={`${selectedCraft.id}-${cameraKey}`} camera={{ position: [2.8, 1.8, 3.0], fov: 42 }} dpr={[1, 1.75]}>
+              <Canvas
+                key={`${mode === 'orbit' ? `orbit-${orbitBody}` : selectedCraft.id}-${cameraKey}`}
+                camera={mode === 'orbit' ? { position: [0, 3.6, 5.2], fov: 45 } : { position: [2.8, 1.8, 3.0], fov: 42 }}
+                dpr={[1, 1.75]}
+              >
                 <Suspense fallback={<ViewportLoader name={selectedCraft.name} />}>
                   <ambientLight intensity={0.85} />
                   <directionalLight position={[5, 8, 5]} intensity={1.4} />
-                  <Stage environment={null} intensity={0.6} adjustCamera={1.2}>
-                    <ViewportModel path={selectedCraft.modelPath} wireframe={wireframe} />
-                  </Stage>
+                  {mode === 'orbit' ? (
+                    <OrbitScene3D
+                      planet={orbitBody}
+                      altitudeKm={altitudeKm}
+                      orbitalVelocityKmS={orbitResult.orbitalVelocityKmS}
+                      orbitalPeriodMin={orbitResult.orbitalPeriodMin}
+                      spacecraftId={selectedCraft.id}
+                      spacecraftName={selectedCraft.name}
+                    />
+                  ) : (
+                    <Stage environment={null} intensity={0.6} adjustCamera={1.2}>
+                      <ViewportModel path={selectedCraft.modelPath} wireframe={wireframe} />
+                    </Stage>
+                  )}
                 </Suspense>
-                <OrbitControls autoRotate={autoRotate} autoRotateSpeed={0.6} />
+                <OrbitControls autoRotate={mode !== 'orbit' && autoRotate} autoRotateSpeed={0.6} />
               </Canvas>
             </ViewportErrorBoundary>
           </div>
+
+          {(mode === 'energy' || mode === 'rescue') && (
+            <div
+              style={{
+                padding: '10px 18px',
+                borderTop: '1px solid rgba(113, 137, 154, 0.18)',
+                background: '#17202A',
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                gap: 10,
+                fontSize: 11,
+                fontFamily: 'var(--sf-font-mono)',
+              }}
+            >
+              <div>
+                <div style={{ color: '#A8B2B8' }}>SOLAR FLOW</div>
+                <div style={{ color: visualFeedback.solarHighlightColor, fontWeight: 600 }}>
+                  {Math.round(visualFeedback.energyFlowRate * 100)}%
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#A8B2B8' }}>BATTERY SOC</div>
+                <div style={{ color: visualFeedback.batteryStatusColor, fontWeight: 600 }}>
+                  {visualFeedback.batteryFillPct.toFixed(0)}%
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#A8B2B8' }}>MOBILITY</div>
+                <div style={{ color: '#F0EDE5', fontWeight: 600 }}>
+                  {visualFeedback.mobilityLoadLevel.toUpperCase()}
+                </div>
+              </div>
+              <div>
+                <div style={{ color: '#A8B2B8' }}>COMMS</div>
+                <div style={{ color: visualFeedback.commsActive ? '#39C8C0' : '#A8B2B8', fontWeight: 600 }}>
+                  {visualFeedback.commsActive ? 'ACTIVE' : 'STANDBY'}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div
             style={{

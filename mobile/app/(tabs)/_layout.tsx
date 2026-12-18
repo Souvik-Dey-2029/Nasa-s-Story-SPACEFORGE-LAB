@@ -49,8 +49,8 @@ export default function TabsLayout() {
           paddingBottom: Math.max(8, insets.bottom),
           paddingTop: 6,
         },
-        tabBarActiveTintColor: SpaceforgeTheme.colors.steelBlue,
-        tabBarInactiveTintColor: SpaceforgeTheme.colors.textMuted,
+        tabBarActiveTintColor: SpaceforgeTheme.colors.primaryOrange,
+        tabBarInactiveTintColor: SpaceforgeTheme.colors.textSecondary,
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
@@ -77,25 +77,33 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="lab"
         options={{
-          title: 'Lab',
-          headerTitle: 'Engineering Lab',
+          title: 'Playground',
+          headerTitle: 'Engineering Playground',
           tabBarIcon: ({ color }) => <AppIcon name="lab" size={20} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="mission"
+        options={{
+          title: 'Mission',
+          headerTitle: 'Mission Lab',
+          tabBarIcon: ({ color }) => <AppIcon name="mission" size={20} color={color} />,
         }}
       />
       <Tabs.Screen
         name="challenges"
         options={{
+          href: null,
           title: 'Challenges',
           headerTitle: 'Mission Challenges',
-          tabBarIcon: ({ color }) => <AppIcon name="challenges" size={20} color={color} />,
         }}
       />
       <Tabs.Screen
         name="work"
         options={{
+          href: null,
           title: 'My Work',
           headerTitle: 'My Experiments',
-          tabBarIcon: ({ color }) => <AppIcon name="work" size={20} color={color} />,
         }}
       />
     </Tabs>

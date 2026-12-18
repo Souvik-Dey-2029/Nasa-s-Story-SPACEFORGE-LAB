@@ -6,6 +6,7 @@ export type IconName =
   | 'home'
   | 'explore'
   | 'lab'
+  | 'mission'
   | 'challenges'
   | 'work'
   | 'search'
@@ -25,6 +26,7 @@ const IONICON_MAP: Record<IconName, keyof typeof Ionicons.glyphMap> = {
   home: 'home-outline',
   explore: 'compass-outline',
   lab: 'flask-outline',
+  mission: 'rocket-outline',
   challenges: 'disc-outline',
   work: 'folder-outline',
   search: 'search-outline',

@@ -1,55 +1,43 @@
-# SPACEFORGE MOBILE — IMPLEMENTATION REPORT
+# SPACEFORGE LAB — Mobile Implementation Report
 
-**Platform:** React Native + Expo SDK 52 (Expo Go Compatible)  
-**Date:** 2026-12-16  
+## 1. Overview
+The `mobile/` application has been updated to implement the 20-screen SPACEFORGE LAB mobile workflow using React Native and Expo Router, aligned with the warm ivory (`#F7F3EC`), surface (`#FFFDF8`), and primary orange (`#D97735`) design system.
 
----
+## 2. Navigation Structure (4 Persistent Tabs)
+Implemented in `mobile/app/(tabs)/_layout.tsx`:
+- **Home** (`/(tabs)/index`): Landing hero, Continue Experiment banner, quick actions to Explore, Playground, and Mission Lab, and Featured Hardware carousel.
+- **Explore** (`/(tabs)/explore`): Searchable, filterable catalogue of NASA spacecraft and rovers.
+- **Playground** (`/(tabs)/lab`): Unified 5-mode Engineering Playground (`ENERGY | RESCUE | ORBIT | DESIGN | SAVED`) with shared spacecraft selector and 3D viewport.
+- **Mission** (`/(tabs)/mission` -> `/mission-lab`): Playable Mission Lab flow.
 
-## 1. Existing Mobile Project Audit & SDK Versions
+## 3. Implemented Screens (20-Screen Reference)
+1. **Splash** (`mobile/app/index.tsx`): SPACEFORGE Aerospace Engineering Lab launch screen with short transition.
+2–3. **Home Landing & Features** (`mobile/app/(tabs)/index.tsx`): Headline, quick actions, Continue Experiment, Featured Hardware.
+4. **Explore — Model Select** (`mobile/app/(tabs)/explore.tsx`): Search, category filters, spacecraft list.
+5–8. **Explore — 3D Viewer, Components, Experiment, Your Turn** (`mobile/app/hardware/[id].tsx`): Interactive 3D GLB viewer, expandable Component Explorer, model-specific interactive experiments, and Student Engineering Challenge with educational rubric.
+9–14. **Engineering Playground** (`mobile/app/(tabs)/lab.tsx`):
+   - **ENERGY**: Rover power simulation using `simulateRoverPower` from `packages/spaceforge-core`.
+   - **RESCUE**: Scenario-based rescue simulation using `RESCUE_SCENARIOS`.
+   - **ORBIT**: Earth/Mars orbital velocity, period, and revolutions/day calculator.
+   - **DESIGN**: Rover Design Studio (Chassis, Solar Array, Battery) with mass/power compatibility and transfer to Energy mode.
+   - **SAVED**: SQLite persistence (`experimentsDb.ts`) with Open, JSON Share, and Delete.
+15–20. **Mission Lab** (`mobile/app/mission-lab.tsx`):
+   - Entry, Mission Selection (`The Lost Rover`, `Dust Survival`, `Science Run`), Briefing & 6-stage Rover Preparation, Playable Touch Gameplay (Move, Steer, Scan, Hibernate, Tilt Solar, Pause/Resume, HUD), Results, and Mission History.
 
-- **Expo SDK:** `~52.0.0`
-- **React Native:** `0.76.5`
-- **React:** `18.3.1`
-- **Expo Router:** `~4.0.0`
-- **Installed Expo Go-Compatible Dependencies:**
-  - `expo-sqlite` (local experiment persistence)
-  - `@react-native-community/slider` (touch-friendly continuous parameter controls)
+## 4. GLB Asset Inventory (`mobile/assets/models/`)
+All 10 GLB models are statically registered in `mobile/constants/modelAssets.ts`:
+- `apollo-soyuz.glb`
+- `aqua.glb`
+- `dsn-70m-dish.glb`
+- `insight.glb`
+- `iss.glb`
+- `lunar-module.glb`
+- `opportunity.glb`
+- `pathfinder_airbags.glb`
+- `spirit.glb`
+- `voyager.glb`
 
----
-
-## 2. Navigation Architecture
-
-- **Root Stack (`mobile/app/_layout.tsx`):** `(tabs)`, `hardware/[id]`, `settings`
-- **5-Tab Navigation (`mobile/app/(tabs)/_layout.tsx`):**
-  1. `Home` (`index.tsx`) — Welcome, Continue Experimenting (from SQLite), Quick Actions, Featured Hardware
-  2. `Explore` (`explore.tsx`) — Category-filtered NASA hardware catalog (`FlatList`) → `hardware/[id].tsx`
-  3. `Lab` (`lab.tsx`) — Guided Rover Engineering Lab with sliders, expandable Advanced Settings, `simulateRoverPower`, native Battery SOC% bar chart, deterministic warnings, and SQLite save
-  4. `Challenges` (`challenges.tsx`) — 3 deterministic Mission Rescue scenarios using `RESCUE_SCENARIOS` and `evaluateRescueScenario`
-  5. `My Work` (`work.tsx`) — Local SQLite library with Duplicate and Delete (with confirmation)
-- **Settings (`mobile/app/settings.tsx`):** Accessible from the header; includes Clear All Saved Experiments with confirmation.
-
----
-
-## 3. Shared Core & Numerical Parity
-
-- Configured `mobile/metro.config.js` (`watchFolders`) and `mobile/tsconfig.json` (`allowImportingTsExtensions: true`) to import directly from `packages/spaceforge-core/src/index`.
-- Both web and mobile execute the exact same `simulateRoverPower` and `evaluateRescueScenario` functions.
-
----
-
-## 4. Verification Status
-
-- **Expo Doctor:** `npx expo-doctor` passed **18/18 checks** with no issues detected.
-- **TypeScript-verified:** `cd mobile && npx tsc --noEmit` passed with 0 errors.
-- **Numerical Parity Tests:** `cd mobile && node --experimental-strip-types --test __tests__/parity.test.ts` passed **2/2 tests** (`simulateRoverPower` and `RESCUE_SCENARIOS` / `evaluateRescueScenario`).
-- **Unit-tested (Shared Core):** `npm test --prefix packages/spaceforge-core` passed **8/8 tests**.
-- **Physical Device / Expo Go Runtime:** `adb devices` reported 0 attached Android devices, so physical-device Expo Go runtime testing was not performed in this environment.
-
----
-
-## 5. Exact Command to Run
-
-```bash
-cd mobile
-npx expo start --go
-```
+## 5. Verification Status
+- **TypeScript (`npx tsc --noEmit`)**: Passed (0 errors) after final edits.
+- **Expo Doctor (`npx expo-doctor`)**: Flagged missing `expo-font` peer dependency and `.expo/` gitignore entry.
+- **Physical Android Device / Expo Go QR & APK**: Not executed in this session (requires interactive device/QR scan).

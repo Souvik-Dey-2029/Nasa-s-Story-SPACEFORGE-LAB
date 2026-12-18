@@ -1,0 +1,2102 @@
+[
+  {
+    "hardwareId": "opportunity",
+    "modelFilename": "opportunity.glb",
+    "modelPath": "/models/opportunity.glb",
+    "classification": "monolithic",
+    "meshCount": 1,
+    "nodeCount": 1,
+    "materialCount": 9,
+    "components": [
+      {
+        "nodeIndex": 0,
+        "name": "panels_right_front",
+        "meshName": "Cube.000",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": false,
+      "explode": false
+    },
+    "source": "Local repository asset (public/models/opportunity.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "spirit",
+    "modelFilename": "spirit.glb",
+    "modelPath": "/models/spirit.glb",
+    "classification": "monolithic",
+    "meshCount": 1,
+    "nodeCount": 1,
+    "materialCount": 9,
+    "components": [
+      {
+        "nodeIndex": 0,
+        "name": "panels_right_front",
+        "meshName": "Cube.000",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": false,
+      "explode": false
+    },
+    "source": "Local repository asset (public/models/spirit.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "lunar-module",
+    "modelFilename": "lunar-module.glb",
+    "modelPath": "/models/lunar-module.glb",
+    "classification": "fully-modular",
+    "meshCount": 134,
+    "nodeCount": 269,
+    "materialCount": 7,
+    "components": [
+      {
+        "nodeIndex": 135,
+        "name": "Node_135",
+        "meshName": "group13 10",
+        "originalTranslation": [
+          1.088980793952942,
+          3.370916247367859,
+          -1.434785008430481
+        ],
+        "originalScale": [
+          0.0795290470123291,
+          0.0795290470123291,
+          0.0795290470123291
+        ]
+      },
+      {
+        "nodeIndex": 136,
+        "name": "Node_136",
+        "meshName": "group13 11",
+        "originalTranslation": [
+          1.3154769539833069,
+          3.373927593231201,
+          -1.3613925576210022
+        ],
+        "originalScale": [
+          0.07788199186325073,
+          0.07788199186325073,
+          0.07788199186325073
+        ]
+      },
+      {
+        "nodeIndex": 137,
+        "name": "Node_137",
+        "meshName": "group13 12",
+        "originalTranslation": [
+          -1.1804327964782715,
+          3.099788546562195,
+          -1.369203805923462
+        ],
+        "originalScale": [
+          0.07788145542144775,
+          0.07788145542144775,
+          0.07788145542144775
+        ]
+      },
+      {
+        "nodeIndex": 138,
+        "name": "Node_138",
+        "meshName": "group13 13",
+        "originalTranslation": [
+          -1.2881054878234863,
+          3.3539661169052124,
+          -1.361392855644226
+        ],
+        "originalScale": [
+          0.07788145542144775,
+          0.07788145542144775,
+          0.07788145542144775
+        ]
+      },
+      {
+        "nodeIndex": 139,
+        "name": "Node_139",
+        "meshName": "group13 14",
+        "originalTranslation": [
+          -1.0616052150726318,
+          3.356982111930847,
+          -1.434785008430481
+        ],
+        "originalScale": [
+          0.0795290470123291,
+          0.0795290470123291,
+          0.0795290470123291
+        ]
+      },
+      {
+        "nodeIndex": 140,
+        "name": "Node_140",
+        "meshName": "group13 g1",
+        "originalTranslation": [
+          -1.2489796876907349,
+          3.5546740293502808,
+          1.2308673858642578
+        ],
+        "originalScale": [
+          0.07788193225860596,
+          0.07788193225860596,
+          0.07788193225860596
+        ]
+      },
+      {
+        "nodeIndex": 141,
+        "name": "Node_141",
+        "meshName": "group13 g2",
+        "originalTranslation": [
+          -1.3564339876174927,
+          3.415772795677185,
+          1.2823488116264343
+        ],
+        "originalScale": [
+          0.08082401752471924,
+          0.08082401752471924,
+          0.08082401752471924
+        ]
+      },
+      {
+        "nodeIndex": 142,
+        "name": "Node_142",
+        "meshName": "group13 g3",
+        "originalTranslation": [
+          -1.2291953563690186,
+          3.4116923809051514,
+          1.3561345338821411
+        ],
+        "originalScale": [
+          0.0812075138092041,
+          0.0812075138092041,
+          0.0812075138092041
+        ]
+      },
+      {
+        "nodeIndex": 143,
+        "name": "Node_143",
+        "meshName": "group13 g4",
+        "originalTranslation": [
+          1.2967065572738647,
+          3.5546740293502808,
+          1.2437665462493896
+        ],
+        "originalScale": [
+          0.07788193225860596,
+          0.07788193225860596,
+          0.07788193225860596
+        ]
+      },
+      {
+        "nodeIndex": 144,
+        "name": "Node_144",
+        "meshName": "group13 g5",
+        "originalTranslation": [
+          1.2967062592506409,
+          3.265431523323059,
+          1.2437662482261658
+        ],
+        "originalScale": [
+          0.07788145542144775,
+          0.07788145542144775,
+          0.07788145542144775
+        ]
+      },
+      {
+        "nodeIndex": 145,
+        "name": "Node_145",
+        "meshName": "group13 g6",
+        "originalTranslation": [
+          1.411801517009735,
+          3.404333710670471,
+          1.2584664225578308
+        ],
+        "originalScale": [
+          0.08201247453689575,
+          0.08201247453689575,
+          0.08201247453689575
+        ]
+      },
+      {
+        "nodeIndex": 146,
+        "name": "Node_146",
+        "meshName": "group13 g7",
+        "originalTranslation": [
+          1.3166975378990173,
+          3.4084173440933228,
+          1.3690024614334106
+        ],
+        "originalScale": [
+          0.081215500831604,
+          0.081215500831604,
+          0.081215500831604
+        ]
+      },
+      {
+        "nodeIndex": 147,
+        "name": "Node_147",
+        "meshName": "group13 g8",
+        "originalTranslation": [
+          1.207804560661316,
+          3.6281079053878784,
+          -1.3692041039466858
+        ],
+        "originalScale": [
+          0.07788097858428955,
+          0.07788097858428955,
+          0.07788097858428955
+        ]
+      },
+      {
+        "nodeIndex": 148,
+        "name": "Node_148",
+        "meshName": "group13 g9",
+        "originalTranslation": [
+          1.2078001499176025,
+          3.099788546562195,
+          -1.369203805923462
+        ],
+        "originalScale": [
+          0.07788145542144775,
+          0.07788145542144775,
+          0.07788145542144775
+        ]
+      },
+      {
+        "nodeIndex": 149,
+        "name": "Node_149",
+        "meshName": "group13 gr",
+        "originalTranslation": [
+          -1.2489799857139587,
+          3.265431523323059,
+          1.230867087841034
+        ],
+        "originalScale": [
+          0.07788145542144775,
+          0.07788145542144775,
+          0.07788145542144775
+        ]
+      },
+      {
+        "nodeIndex": 150,
+        "name": "Node_150",
+        "meshName": "group13 p1",
+        "originalTranslation": [
+          -1.1804327368736267,
+          3.628108501434326,
+          -1.3692037463188171
+        ],
+        "originalScale": [
+          0.0778815746307373,
+          0.0778815746307373,
+          0.0778815746307373
+        ]
+      },
+      {
+        "nodeIndex": 151,
+        "name": "Node_151",
+        "meshName": "group13 p2",
+        "originalTranslation": [
+          0.027174949645996094,
+          0.9865081012248993,
+          -0.000009179115295410156
+        ],
+        "originalScale": [
+          1.3493449687957764,
+          1.3493449687957764,
+          1.3493449687957764
+        ]
+      },
+      {
+        "nodeIndex": 152,
+        "name": "Node_152",
+        "meshName": "group13 pC",
+        "originalTranslation": [
+          0,
+          0.7615488171577454,
+          0
+        ],
+        "originalScale": [
+          0.49720099568367004,
+          0.49720099568367004,
+          0.49720099568367004
+        ]
+      },
+      {
+        "nodeIndex": 153,
+        "name": "Node_153",
+        "meshName": "group31 10",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.3904495239257812,
+          -0.0023543834686279297
+        ],
+        "originalScale": [
+          2.047877550125122,
+          2.047877550125122,
+          2.047877550125122
+        ]
+      },
+      {
+        "nodeIndex": 154,
+        "name": "Node_154",
+        "meshName": "group31 11",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.6152337789535522,
+          -0.0023508071899414062
+        ],
+        "originalScale": [
+          2.0271425247192383,
+          2.0271425247192383,
+          2.0271425247192383
+        ]
+      },
+      {
+        "nodeIndex": 155,
+        "name": "Node_155",
+        "meshName": "group31 12",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.6288188099861145,
+          -0.002351522445678711
+        ],
+        "originalScale": [
+          2.0314204692840576,
+          2.0314204692840576,
+          2.0314204692840576
+        ]
+      },
+      {
+        "nodeIndex": 156,
+        "name": "Node_156",
+        "meshName": "group31 13",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.0843597650527954,
+          -0.0026123523712158203
+        ],
+        "originalScale": [
+          2.0736215114593506,
+          2.0736215114593506,
+          2.0736215114593506
+        ]
+      },
+      {
+        "nodeIndex": 157,
+        "name": "Node_157",
+        "meshName": "group31 14",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.362789660692215,
+          -0.0023584365844726562
+        ],
+        "originalScale": [
+          2.0696845054626465,
+          2.0696845054626465,
+          2.0696845054626465
+        ]
+      },
+      {
+        "nodeIndex": 158,
+        "name": "Node_158",
+        "meshName": "group31 15",
+        "originalTranslation": [
+          -0.0013394355773925781,
+          1.0928391218185425,
+          -0.0023064613342285156
+        ],
+        "originalScale": [
+          2.9061155319213867,
+          2.9061155319213867,
+          2.9061155319213867
+        ]
+      },
+      {
+        "nodeIndex": 159,
+        "name": "Node_159",
+        "meshName": "group31 16",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.0928398370742798,
+          -0.0023064613342285156
+        ],
+        "originalScale": [
+          2.9064414501190186,
+          2.9064414501190186,
+          2.9064414501190186
+        ]
+      },
+      {
+        "nodeIndex": 160,
+        "name": "Node_160",
+        "meshName": "group31 17",
+        "originalTranslation": [
+          -0.0007843971252441406,
+          2.136969208717346,
+          -0.0023064613342285156
+        ],
+        "originalScale": [
+          2.037764549255371,
+          2.037764549255371,
+          2.037764549255371
+        ]
+      },
+      {
+        "nodeIndex": 161,
+        "name": "Node_161",
+        "meshName": "group31 18",
+        "originalTranslation": [
+          -0.0007874965667724609,
+          2.1585710048675537,
+          -0.002306699752807617
+        ],
+        "originalScale": [
+          2.0393333435058594,
+          2.0393333435058594,
+          2.0393333435058594
+        ]
+      },
+      {
+        "nodeIndex": 162,
+        "name": "Node_162",
+        "meshName": "group31 19",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          0.18384145200252533,
+          -0.0023717880249023438
+        ],
+        "originalScale": [
+          3.2136974334716797,
+          3.2136974334716797,
+          3.2136974334716797
+        ]
+      },
+      {
+        "nodeIndex": 163,
+        "name": "Node_163",
+        "meshName": "group31 20",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          0.18830356001853943,
+          -0.002878427505493164
+        ],
+        "originalScale": [
+          2.9449334144592285,
+          2.9449334144592285,
+          2.9449334144592285
+        ]
+      },
+      {
+        "nodeIndex": 164,
+        "name": "Node_164",
+        "meshName": "group31 21",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          0.9551577866077423,
+          -0.0023674964904785156
+        ],
+        "originalScale": [
+          2.119417428970337,
+          2.119417428970337,
+          2.119417428970337
+        ]
+      },
+      {
+        "nodeIndex": 165,
+        "name": "Node_165",
+        "meshName": "group31 22",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          0.9039817750453949,
+          -0.0026264190673828125
+        ],
+        "originalScale": [
+          2.119417428970337,
+          2.119417428970337,
+          2.119417428970337
+        ]
+      },
+      {
+        "nodeIndex": 166,
+        "name": "Node_166",
+        "meshName": "group31 g1",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          2.280522584915161,
+          -0.0023499727249145508
+        ],
+        "originalScale": [
+          1.541276454925537,
+          1.541276454925537,
+          1.541276454925537
+        ]
+      },
+      {
+        "nodeIndex": 167,
+        "name": "Node_167",
+        "meshName": "group31 g2",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.5386942625045776,
+          -0.0022748708724975586
+        ],
+        "originalScale": [
+          1.5444334745407104,
+          1.5444334745407104,
+          1.5444334745407104
+        ]
+      },
+      {
+        "nodeIndex": 168,
+        "name": "Node_168",
+        "meshName": "group31 g3",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.5190072059631348,
+          -0.0022748708724975586
+        ],
+        "originalScale": [
+          1.5444334745407104,
+          1.5444334745407104,
+          1.5444334745407104
+        ]
+      },
+      {
+        "nodeIndex": 169,
+        "name": "Node_169",
+        "meshName": "group31 g4",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.1631932258605957,
+          -0.0022748708724975586
+        ],
+        "originalScale": [
+          1.5444334745407104,
+          1.5444334745407104,
+          1.5444334745407104
+        ]
+      },
+      {
+        "nodeIndex": 170,
+        "name": "Node_170",
+        "meshName": "group31 g5",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.1448392868041992,
+          -0.0022748708724975586
+        ],
+        "originalScale": [
+          1.5444334745407104,
+          1.5444334745407104,
+          1.5444334745407104
+        ]
+      },
+      {
+        "nodeIndex": 171,
+        "name": "Node_171",
+        "meshName": "group31 g6",
+        "originalTranslation": [
+          -0.0011212825775146484,
+          0.929909884929657,
+          -0.002293109893798828
+        ],
+        "originalScale": [
+          2.5699198246002197,
+          2.5699198246002197,
+          2.5699198246002197
+        ]
+      },
+      {
+        "nodeIndex": 172,
+        "name": "Node_172",
+        "meshName": "group31 g7",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          0.8997417986392975,
+          -0.002292633056640625
+        ],
+        "originalScale": [
+          2.5730514526367188,
+          2.5730514526367188,
+          2.5730514526367188
+        ]
+      },
+      {
+        "nodeIndex": 173,
+        "name": "Node_173",
+        "meshName": "group31 g8",
+        "originalTranslation": [
+          -0.0008080005645751953,
+          1.0274596512317657,
+          -0.0023593902587890625
+        ],
+        "originalScale": [
+          2.078277111053467,
+          2.078277111053467,
+          2.078277111053467
+        ]
+      },
+      {
+        "nodeIndex": 174,
+        "name": "Node_174",
+        "meshName": "group31 g9",
+        "originalTranslation": [
+          -0.0008075237274169922,
+          1.1163851618766785,
+          -0.0023550987243652344
+        ],
+        "originalScale": [
+          2.052992582321167,
+          2.052992582321167,
+          2.052992582321167
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": true,
+      "explode": true
+    },
+    "source": "Local repository asset (public/models/lunar-module.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "insight",
+    "modelFilename": "insight.glb",
+    "modelPath": "/models/insight.glb",
+    "classification": "fully-modular",
+    "meshCount": 6,
+    "nodeCount": 6,
+    "materialCount": 11,
+    "components": [
+      {
+        "nodeIndex": 0,
+        "name": "cable_02",
+        "meshName": "CUBezierCurve.001",
+        "originalTranslation": [
+          -0.026062976099989976,
+          0.3915054813746604,
+          0.26938808415521676
+        ],
+        "originalScale": [
+          0.8464848278905546,
+          0.8464848278905578,
+          0.8464848278905548
+        ]
+      },
+      {
+        "nodeIndex": 1,
+        "name": "arm_01",
+        "meshName": "Cube.288",
+        "originalTranslation": [
+          -0.3745043332546629,
+          0.5614895205944777,
+          0.29740365594625473
+        ],
+        "originalScale": [
+          0.5555095449090004,
+          0.5555095449090004,
+          0.5555095449090004
+        ]
+      },
+      {
+        "nodeIndex": 2,
+        "name": "panel_r_rod",
+        "meshName": "Cube.041",
+        "originalTranslation": [
+          1.3522244394898735,
+          0.38526065507903695,
+          -0.8852492496371269
+        ],
+        "originalScale": [
+          0.5164322052150965,
+          0.5164322052150965,
+          0.5164322052150965
+        ]
+      },
+      {
+        "nodeIndex": 3,
+        "name": "Cube.079",
+        "meshName": "Cube.038",
+        "originalTranslation": [
+          1.2771401888174365,
+          0.3863047907820073,
+          -0.6592115969991453
+        ],
+        "originalScale": [
+          0.521099412691347,
+          0.5210994117117217,
+          0.5210994174572628
+        ]
+      },
+      {
+        "nodeIndex": 4,
+        "name": "deck",
+        "meshName": "Lander Deployed Simplified coarse.1043",
+        "originalTranslation": [
+          0.00020206916633469518,
+          0.15611892938613892,
+          -0.23209555447101593
+        ],
+        "originalScale": [
+          3.0676885843276978,
+          3.0676885843276978,
+          3.0676885843276978
+        ]
+      },
+      {
+        "nodeIndex": 5,
+        "name": "SEIS",
+        "meshName": "Cylinder.003",
+        "originalTranslation": [
+          -0.037463754415512085,
+          0.46195676922798157,
+          0.07566829025745392
+        ],
+        "originalScale": [
+          0.7388689666986465,
+          0.7388689666986465,
+          0.7388689666986465
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": true,
+      "explode": true
+    },
+    "source": "Local repository asset (public/models/insight.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "kepler",
+    "modelFilename": "kepler.glb",
+    "modelPath": "/models/kepler.glb",
+    "classification": "fully-modular",
+    "meshCount": 7,
+    "nodeCount": 7,
+    "materialCount": 5,
+    "components": [
+      {
+        "nodeIndex": 0,
+        "name": "tex_01.001",
+        "meshName": "Default.007",
+        "originalTranslation": [
+          0.02557266876101494,
+          1.856436550617218,
+          -0.1409677267074585
+        ],
+        "originalScale": [
+          0.6296991109848022,
+          0.6296991109848022,
+          0.6296991109848022
+        ]
+      },
+      {
+        "nodeIndex": 1,
+        "name": "shiny_panel",
+        "meshName": "Default.000",
+        "originalTranslation": [
+          -0.2493813931941986,
+          0.1435256451368332,
+          -0.13363690674304962
+        ],
+        "originalScale": [
+          1.4746882915496826,
+          1.4746882915496826,
+          1.4746882915496826
+        ]
+      },
+      {
+        "nodeIndex": 2,
+        "name": "ring_AO",
+        "meshName": "Default.004",
+        "originalTranslation": [
+          0.048459284007549286,
+          -2.1398086547851562,
+          -0.12484067678451538
+        ],
+        "originalScale": [
+          0.5020657777786255,
+          0.5020657777786255,
+          0.5020657777786255
+        ]
+      },
+      {
+        "nodeIndex": 3,
+        "name": "dish_AO",
+        "meshName": "Default.005",
+        "originalTranslation": [
+          -0.18996039032936096,
+          -2.0593557953834534,
+          -1.306913897395134
+        ],
+        "originalScale": [
+          0.43181872367858887,
+          0.43181872367858887,
+          0.43181872367858887
+        ]
+      },
+      {
+        "nodeIndex": 4,
+        "name": "foil_gold",
+        "meshName": "Default.001",
+        "originalTranslation": [
+          0.05296596139669418,
+          0.005656540393829346,
+          -0.23702949285507202
+        ],
+        "originalScale": [
+          2.5035197734832764,
+          2.5035197734832764,
+          2.5035197734832764
+        ]
+      },
+      {
+        "nodeIndex": 5,
+        "name": "foil_silver",
+        "meshName": "Default.002",
+        "originalTranslation": [
+          0.050920918583869934,
+          -1.803700178861618,
+          -0.15368197858333588
+        ],
+        "originalScale": [
+          1.2609795331954956,
+          1.2609795331954956,
+          1.2609795331954956
+        ]
+      },
+      {
+        "nodeIndex": 6,
+        "name": "tex_01",
+        "meshName": "Default.003",
+        "originalTranslation": [
+          0.005239319056272507,
+          0.14603951573371887,
+          -0.004832316190004349
+        ],
+        "originalScale": [
+          2.363136410713196,
+          2.363136410713196,
+          2.363136410713196
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": true,
+      "explode": true
+    },
+    "source": "Local repository asset (public/models/kepler.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "iss",
+    "modelFilename": "iss.glb",
+    "modelPath": "/models/iss.glb",
+    "classification": "fully-modular",
+    "meshCount": 105,
+    "nodeCount": 215,
+    "materialCount": 46,
+    "components": [
+      {
+        "nodeIndex": 6,
+        "name": "iss_issmod_issmod with Tex:_0",
+        "meshName": "iss_issmod_issmod with Tex:_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 8,
+        "name": "mesh919_white_0",
+        "meshName": "mesh919_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 10,
+        "name": "mesh918_white_0",
+        "meshName": "mesh918_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 12,
+        "name": "mesh917_white_0",
+        "meshName": "mesh917_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 14,
+        "name": "mesh916_white_0",
+        "meshName": "mesh916_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 16,
+        "name": "mesh915_white_0",
+        "meshName": "mesh915_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 18,
+        "name": "mesh914_material04_0",
+        "meshName": "mesh914_material04_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 20,
+        "name": "mesh913_Material2_0",
+        "meshName": "mesh913_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 22,
+        "name": "mesh912_Material2_0",
+        "meshName": "mesh912_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 24,
+        "name": "mesh911_Material2_0",
+        "meshName": "mesh911_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 26,
+        "name": "mesh910_Material2_0",
+        "meshName": "mesh910_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 28,
+        "name": "mesh909_white_0",
+        "meshName": "mesh909_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 30,
+        "name": "mesh908_white_0",
+        "meshName": "mesh908_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 32,
+        "name": "mesh907_Material1_0",
+        "meshName": "mesh907_Material1_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 34,
+        "name": "mesh906_Material3_0",
+        "meshName": "mesh906_Material3_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 36,
+        "name": "mesh905_white_0",
+        "meshName": "mesh905_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 38,
+        "name": "mesh904_Material2_0",
+        "meshName": "mesh904_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 40,
+        "name": "mesh903_Material3_0",
+        "meshName": "mesh903_Material3_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 42,
+        "name": "mesh902_Material3_0",
+        "meshName": "mesh902_Material3_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 44,
+        "name": "mesh901_material04_0",
+        "meshName": "mesh901_material04_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 46,
+        "name": "mesh900_material04_0",
+        "meshName": "mesh900_material04_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 48,
+        "name": "mesh899_Material2_0",
+        "meshName": "mesh899_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 50,
+        "name": "mesh898_Material2_0",
+        "meshName": "mesh898_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 52,
+        "name": "mesh897_Material2_0",
+        "meshName": "mesh897_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 54,
+        "name": "mesh896_Material2_0",
+        "meshName": "mesh896_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 56,
+        "name": "mesh895_Material2_0",
+        "meshName": "mesh895_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 58,
+        "name": "mesh894_Material2_0",
+        "meshName": "mesh894_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 60,
+        "name": "mesh893_white_0",
+        "meshName": "mesh893_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 62,
+        "name": "mesh892_white_0",
+        "meshName": "mesh892_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 64,
+        "name": "mesh891_white_0",
+        "meshName": "mesh891_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 66,
+        "name": "mesh890_white_0",
+        "meshName": "mesh890_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 68,
+        "name": "mesh889_white_0",
+        "meshName": "mesh889_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 70,
+        "name": "mesh888_material04_0",
+        "meshName": "mesh888_material04_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 72,
+        "name": "mesh887_Material2_0",
+        "meshName": "mesh887_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 74,
+        "name": "mesh886_Material2_0",
+        "meshName": "mesh886_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 76,
+        "name": "mesh885_Material2_0",
+        "meshName": "mesh885_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 78,
+        "name": "mesh884_Material2_0",
+        "meshName": "mesh884_Material2_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 80,
+        "name": "mesh883_white_0",
+        "meshName": "mesh883_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 82,
+        "name": "mesh882_white_0",
+        "meshName": "mesh882_white_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 84,
+        "name": "mesh881_Material1_0",
+        "meshName": "mesh881_Material1_0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": true,
+      "explode": true
+    },
+    "source": "Local repository asset (public/models/iss.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "voyager",
+    "modelFilename": "voyager.glb",
+    "modelPath": "/models/voyager.glb",
+    "classification": "partially-modular",
+    "meshCount": 3,
+    "nodeCount": 3,
+    "materialCount": 2,
+    "components": [
+      {
+        "nodeIndex": 0,
+        "name": "tex_01",
+        "meshName": "BODY.040",
+        "originalTranslation": [
+          -0.0029294027946775714,
+          3.484992076514999,
+          4.245995818076409
+        ],
+        "originalScale": [
+          8.454532772980627,
+          8.454531213070155,
+          8.454532772980627
+        ]
+      },
+      {
+        "nodeIndex": 1,
+        "name": "tex_02_AO",
+        "meshName": "BODY.000",
+        "originalTranslation": [
+          -0.002711047764620389,
+          1.4577206935067224,
+          0
+        ],
+        "originalScale": [
+          1.9060698117726815,
+          1.9060694600917145,
+          1.9060698117726815
+        ]
+      },
+      {
+        "nodeIndex": 2,
+        "name": "_root",
+        "meshName": "Cube.004",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          0.5000002384185791,
+          0.5000002384185791,
+          0.5000002384185791
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": true,
+      "explode": true
+    },
+    "source": "Local repository asset (public/models/voyager.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "apollo-soyuz",
+    "modelFilename": "apollo-soyuz.glb",
+    "modelPath": "/models/apollo-soyuz.glb",
+    "classification": "monolithic",
+    "meshCount": 1,
+    "nodeCount": 2,
+    "materialCount": 18,
+    "components": [
+      {
+        "nodeIndex": 0,
+        "name": "polySurfac",
+        "meshName": "polySurfac",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": false,
+      "explode": false
+    },
+    "source": "Local repository asset (public/models/apollo-soyuz.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "aqua",
+    "modelFilename": "aqua.glb",
+    "modelPath": "/models/aqua.glb",
+    "classification": "fully-modular",
+    "meshCount": 28,
+    "nodeCount": 30,
+    "materialCount": 23,
+    "components": [
+      {
+        "nodeIndex": 0,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [(unnamed)]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [(unnamed)]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 1,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer10]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer10]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 2,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer11]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer11]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 3,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer12]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer12]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 4,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer13]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer13]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 5,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer14]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer14]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 6,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer15]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer15]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 7,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer16]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer16]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 8,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer17]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer17]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 9,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer18]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer18]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 10,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer19]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer19]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 11,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer20]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer20]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 12,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer21]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer21]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 13,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer22]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer22]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 14,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer23]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer23]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 15,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer2]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer2]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 16,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer3]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer3]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 17,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer4]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer4]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 18,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer5]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer5]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 19,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer6]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer6]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 20,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer7]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer7]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 21,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer8]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer8]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 22,
+        "name": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer9]]",
+        "meshName": "Aqua_Reduced_v0014 [Aqua_Layered_02 [Layer9]]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 23,
+        "name": "Aqua_Reduced_v0014 [Layer24]",
+        "meshName": "Aqua_Reduced_v0014 [Layer24]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 24,
+        "name": "Aqua_Reduced_v0014 [Layer25]",
+        "meshName": "Aqua_Reduced_v0014 [Layer25]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 25,
+        "name": "Aqua_Reduced_v0014 [Layer26]",
+        "meshName": "Aqua_Reduced_v0014 [Layer26]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 26,
+        "name": "Aqua_Reduced_v0014 [Layer27]",
+        "meshName": "Aqua_Reduced_v0014 [Layer27]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "nodeIndex": 27,
+        "name": "Aqua_Reduced_v0014 [Layer28]",
+        "meshName": "Aqua_Reduced_v0014 [Layer28]",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": true,
+      "explode": true
+    },
+    "source": "Local repository asset (public/models/aqua.glb); NASA 3D Resources",
+    "verified": true
+  },
+  {
+    "hardwareId": "dsn-70m-dish",
+    "modelFilename": "dsn-70m-dish.glb",
+    "modelPath": "/models/dsn-70m-dish.glb",
+    "classification": "monolithic",
+    "meshCount": 1,
+    "nodeCount": 3,
+    "materialCount": 1,
+    "components": [
+      {
+        "nodeIndex": 0,
+        "name": "70m_rev_e.",
+        "meshName": "0",
+        "originalTranslation": [
+          0,
+          0,
+          0
+        ],
+        "originalScale": [
+          1,
+          1,
+          1
+        ]
+      }
+    ],
+    "supportedInteractions": {
+      "highlight": true,
+      "isolate": false,
+      "explode": false
+    },
+    "source": "Local repository asset (public/models/dsn-70m-dish.glb); NASA 3D Resources",
+    "verified": true
+  }
+]
