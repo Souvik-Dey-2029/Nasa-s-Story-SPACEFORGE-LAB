@@ -7,7 +7,8 @@ export type SpaceforgeRoute =
   | 'rescue'
   | 'design'
   | 'orbital'
-  | 'experiments';
+  | 'experiments'
+  | 'mission-lab';
 
 interface SpaceforgeLayoutProps {
   activeRoute: SpaceforgeRoute;
@@ -24,6 +25,7 @@ const NAV_ITEMS: { id: SpaceforgeRoute; label: string }[] = [
   { id: 'orbital', label: 'Orbit' },
   { id: 'design', label: 'Design' },
   { id: 'experiments', label: 'My Work' },
+  { id: 'mission-lab', label: 'Mission Lab' },
 ];
 
 export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({

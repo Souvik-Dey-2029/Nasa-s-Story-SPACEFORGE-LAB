@@ -9,6 +9,7 @@ import { MissionRescuePage } from './mission-rescue/MissionRescuePage';
 import { DesignStudioPage } from './design-studio/DesignStudioPage';
 import { OrbitalLabPage } from './orbital-lab/OrbitalLabPage';
 import { ExperimentsPage } from './reports/ExperimentsPage';
+import { MissionLabApp } from '../mission-lab/MissionLabApp';
 import './styles/spaceforge.css';
 
 function parseSpaceforgeRoute(): SpaceforgeRoute {
@@ -20,6 +21,7 @@ function parseSpaceforgeRoute(): SpaceforgeRoute {
   if (path.includes('/spaceforge/design')) return 'design';
   if (path.includes('/spaceforge/orbital')) return 'orbital';
   if (path.includes('/spaceforge/experiments')) return 'experiments';
+  if (path.includes('/spaceforge/mission-lab')) return 'mission-lab';
   return 'overview';
 }
 
@@ -74,6 +76,7 @@ export const SpaceforgeApp: React.FC<SpaceforgeAppProps> = ({ onReturnToStory })
           onOpenWorkshop={() => handleNavigate('lab')}
         />
       )}
+      {route === 'mission-lab' && <MissionLabApp />}
     </SpaceforgeLayout>
   );
 };

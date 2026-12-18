@@ -27,6 +27,7 @@ function isSpaceforgeDesktopPath(): boolean {
       '/spaceforge/design',
       '/spaceforge/orbital',
       '/spaceforge/experiments',
+      '/spaceforge/mission-lab',
     ];
     return desktopSubroutes.some((r) => path.startsWith(r) || hash.includes(r.slice(1)));
   } catch {
