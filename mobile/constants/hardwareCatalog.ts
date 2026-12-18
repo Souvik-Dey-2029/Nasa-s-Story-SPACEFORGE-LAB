@@ -42,6 +42,7 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
       { label: 'Power', value: 'Triple-junction GaAs Solar Arrays' },
     ],
     relatedChallengeId: 'dust-storm',
+    modelFile: 'opportunity.glb',
   },
   {
     id: 'spirit',
@@ -58,6 +59,7 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
       { label: 'Comms', value: 'High-Gain X-band Antenna' },
     ],
     relatedChallengeId: 'slope-climb',
+    modelFile: 'spirit.glb',
   },
   {
     id: 'curiosity',
@@ -88,6 +90,7 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
       { label: 'Destination', value: 'Ares Vallis, Mars' },
       { label: 'Landing', value: 'Airbag-cushioned' },
     ],
+    modelFile: 'pathfinder_airbags.glb',
   },
   {
     id: 'insight',
@@ -103,6 +106,7 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
       { label: 'Destination', value: 'Elysium Planitia, Mars' },
       { label: 'Payload', value: 'SEIS Seismometer & HP3' },
     ],
+    modelFile: 'insight.glb',
   },
   {
     id: 'lunar-module',
@@ -118,6 +122,7 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
       { label: 'Destination', value: 'Mare Tranquillitatis, Moon' },
       { label: 'Stages', value: 'Descent & Ascent' },
     ],
+    modelFile: 'lunar-module.glb',
   },
   {
     id: 'apollo-csm',
@@ -133,6 +138,7 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
       { label: 'Role', value: 'Crew habitat & lunar orbit return' },
       { label: 'Power', value: 'Hydrogen-Oxygen Fuel Cells' },
     ],
+    modelFile: 'apollo-soyuz.glb',
   },
   {
     id: 'iss',
@@ -148,6 +154,7 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
       { label: 'Orbit', value: 'Low Earth Orbit (~400 km)' },
       { label: 'Power', value: 'Solar Array Wings' },
     ],
+    modelFile: 'iss.glb',
   },
   {
     id: 'hubble',
@@ -178,6 +185,7 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
       { label: 'Power', value: 'MHW-RTG' },
       { label: 'Comms', value: '3.7 m High-Gain Dish' },
     ],
+    modelFile: 'voyager.glb',
   },
   {
     id: 'cassini',

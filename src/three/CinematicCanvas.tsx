@@ -73,35 +73,37 @@ export function CinematicCanvas({
             <CinematicCameraRig progress={progress} activeHotspotId={activeHotspotId} />
 
             {/* Planetary Globes (Moon & Mars) */}
-            <PlanetStage progress={progress} />
+            {progress < 1.35 && <PlanetStage progress={progress} />}
 
             {/* Realistic 3D Lunar Landscape for Apollo 11 Eagle Landing */}
-            <LunarLandingStage progress={progress} />
+            {progress >= 0.05 && progress <= 0.42 && <LunarLandingStage progress={progress} />}
 
             {/* Realistic 3D Apennines & Lunar Landscape for Apollo 15 Rover Deployment */}
-            <Apollo15RoverStage progress={progress} />
+            {progress >= 0.20 && progress <= 0.60 && <Apollo15RoverStage progress={progress} />}
 
             {/* Realistic 3D Oceanus Procellarum & Surveyor 3 Bouncing Landing */}
-            <SurveyorLandingStage progress={progress} />
+            {progress >= 0.40 && progress <= 0.75 && <SurveyorLandingStage progress={progress} />}
 
             {/* Realistic 3D Ares Vallis & Mars Pathfinder / Sojourner Deployment */}
-            <SojournerMarsStage progress={progress} />
+            {progress >= 0.55 && progress <= 1.00 && <SojournerMarsStage progress={progress} />}
 
             {/* Realistic 3D Gusev Crater & Meridiani Planum: Spirit & Opportunity Twin Explorers */}
-            <SpiritOpportunityStage progress={progress} />
+            {progress >= 0.80 && progress <= 1.40 && <SpiritOpportunityStage progress={progress} />}
 
             {/* Realistic 3D Deep Space Heliocentric Orbit: Kepler Space Telescope */}
-            <KeplerStage progress={progress} />
+            {progress >= 1.20 && progress <= 1.80 && <KeplerStage progress={progress} />}
 
             {/* Cinematic Epilogue: Visual Recollections & Earth in Deep Space */}
-            <EpilogueStage progress={progress} />
+            {progress >= 1.55 && <EpilogueStage progress={progress} />}
 
             {/* 3D Spatial Story Road & Interactive Hardware Exhibitions */}
-            <SpatialStoryStage
-              progress={progress}
-              activeHotspotId={activeHotspotId}
-              onSelectHotspot={onSelectHotspot}
-            />
+            {progress >= 0.04 && (
+              <SpatialStoryStage
+                progress={progress}
+                activeHotspotId={activeHotspotId}
+                onSelectHotspot={onSelectHotspot}
+              />
+            )}
 
             {/* Adaptive Post-Processing Pipeline */}
             {config.enablePostProcessing && (

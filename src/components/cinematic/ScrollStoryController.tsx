@@ -24,12 +24,14 @@ import { autoplayController, type AutoplayState } from './AutoplayController';
 import { useScrollNarration } from '../../narrator/useScrollNarration';
 
 interface ScrollStoryControllerProps {
-  onProgressChange?: (progress: number) => void;
+  onRocketVisibleChange?: (visible: boolean) => void;
   onExploreSpaceforge?: () => void;
 }
 
-export function ScrollStoryController({ onProgressChange, onExploreSpaceforge }: ScrollStoryControllerProps) {
+export function ScrollStoryController({ onRocketVisibleChange, onExploreSpaceforge }: ScrollStoryControllerProps) {
   const [progress, setProgress] = useState(0);
+  const progressRef = useRef(0);
+  const rocketVisibleRef = useRef(false);
   const [activeHotspotId, setActiveHotspotId] = useState<string | null>(null);
   const [isInitiated, setIsInitiated] = useState(false);
   const [autoplayState, setAutoplayState] = useState<AutoplayState>(() => autoplayController.getState());
@@ -48,18 +50,33 @@ export function ScrollStoryController({ onProgressChange, onExploreSpaceforge }:
   const [hasMovedMouse, setHasMovedMouse] = useState(false);
 
   useEffect(() => {
+    let rafId = 0;
+    let pendingEvent: MouseEvent | null = null;
+
     const handleMouseMove = (e: MouseEvent) => {
-      setHasMovedMouse(true);
-      setMousePos({
-        x: e.clientX / window.innerWidth,
-        y: e.clientY / window.innerHeight,
-        clientX: e.clientX,
-        clientY: e.clientY,
+      // Skip mouse parallax state updates once the hero section has faded out
+      if (progressRef.current >= 0.035) return;
+      pendingEvent = e;
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        const ev = pendingEvent;
+        if (!ev) return;
+        setHasMovedMouse(true);
+        setMousePos({
+          x: ev.clientX / window.innerWidth,
+          y: ev.clientY / window.innerHeight,
+          clientX: ev.clientX,
+          clientY: ev.clientY,
+        });
       });
     };
 
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Synchronize autoplay controller state
@@ -89,8 +106,13 @@ export function ScrollStoryController({ onProgressChange, onExploreSpaceforge }:
         // Map scroll range smoothly through Moon, Mars, Kepler, and Epilogue (2.45)
         const MAX_PROGRESS = 2.45;
         const p = Math.max(0, Math.min(MAX_PROGRESS, self.progress * MAX_PROGRESS));
+        progressRef.current = p;
         setProgress(p);
-        onProgressChange?.(p);
+        const isRocketVisible = p >= 0.098 && p < 2.380;
+        if (isRocketVisible !== rocketVisibleRef.current) {
+          rocketVisibleRef.current = isRocketVisible;
+          onRocketVisibleChange?.(isRocketVisible);
+        }
       },
     });
 
@@ -108,7 +130,7 @@ export function ScrollStoryController({ onProgressChange, onExploreSpaceforge }:
       st.kill();
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [onProgressChange]);
+  }, [onRocketVisibleChange]);
 
   const handleInitiate = () => {
     setIsInitiated(true);

@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import type { ExperimentRecord } from '../../../packages/spaceforge-core/src/index';
 import { deleteExperiment, loadExperiments, saveExperiment } from './data/storage';
 import { SpaceforgeLayout, type SpaceforgeRoute } from './layouts/SpaceforgeLayout';
-import { OverviewPage } from './pages/OverviewPage';
-import { MissionExplorerPage } from './explorer/MissionExplorerPage';
-import { EngineeringLabPage } from './engineering-lab/EngineeringLabPage';
-import { MissionRescuePage } from './mission-rescue/MissionRescuePage';
-import { DesignStudioPage } from './design-studio/DesignStudioPage';
-import { OrbitalLabPage } from './orbital-lab/OrbitalLabPage';
-import { ExperimentsPage } from './reports/ExperimentsPage';
-import { MissionLabApp } from '../mission-lab/MissionLabApp';
 import './styles/spaceforge.css';
+
+const OverviewPage = lazy(() => import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })));
+const MissionExplorerPage = lazy(() => import('./explorer/MissionExplorerPage').then((m) => ({ default: m.MissionExplorerPage })));
+const EngineeringLabPage = lazy(() => import('./engineering-lab/EngineeringLabPage').then((m) => ({ default: m.EngineeringLabPage })));
+const MissionRescuePage = lazy(() => import('./mission-rescue/MissionRescuePage').then((m) => ({ default: m.MissionRescuePage })));
+const DesignStudioPage = lazy(() => import('./design-studio/DesignStudioPage').then((m) => ({ default: m.DesignStudioPage })));
+const OrbitalLabPage = lazy(() => import('./orbital-lab/OrbitalLabPage').then((m) => ({ default: m.OrbitalLabPage })));
+const ExperimentsPage = lazy(() => import('./reports/ExperimentsPage').then((m) => ({ default: m.ExperimentsPage })));
+const MissionLabApp = lazy(() => import('../mission-lab/MissionLabApp').then((m) => ({ default: m.MissionLabApp })));
 
 function parseSpaceforgeRoute(): SpaceforgeRoute {
   if (typeof window === 'undefined') return 'overview';
@@ -61,22 +62,24 @@ export const SpaceforgeApp: React.FC<SpaceforgeAppProps> = ({ onReturnToStory })
       onNavigate={handleNavigate}
       onReturnToStory={onReturnToStory}
     >
-      {route === 'overview' && (
-        <OverviewPage experiments={experiments} onNavigate={handleNavigate} />
-      )}
-      {route === 'explore' && <MissionExplorerPage />}
-      {route === 'lab' && <EngineeringLabPage onSaveExperiment={handleSaveExperiment} />}
-      {route === 'rescue' && <MissionRescuePage />}
-      {route === 'design' && <DesignStudioPage />}
-      {route === 'orbital' && <OrbitalLabPage />}
-      {route === 'experiments' && (
-        <ExperimentsPage
-          experiments={experiments}
-          onDelete={handleDeleteExperiment}
-          onOpenWorkshop={() => handleNavigate('lab')}
-        />
-      )}
-      {route === 'mission-lab' && <MissionLabApp />}
+      <Suspense fallback={<div style={{ padding: '2rem', color: '#94A3B8', fontFamily: 'var(--sf-font-mono)' }}>LOADING MODULE...</div>}>
+        {route === 'overview' && (
+          <OverviewPage experiments={experiments} onNavigate={handleNavigate} />
+        )}
+        {route === 'explore' && <MissionExplorerPage />}
+        {route === 'lab' && <EngineeringLabPage onSaveExperiment={handleSaveExperiment} />}
+        {route === 'rescue' && <MissionRescuePage />}
+        {route === 'design' && <DesignStudioPage />}
+        {route === 'orbital' && <OrbitalLabPage />}
+        {route === 'experiments' && (
+          <ExperimentsPage
+            experiments={experiments}
+            onDelete={handleDeleteExperiment}
+            onOpenWorkshop={() => handleNavigate('lab')}
+          />
+        )}
+        {route === 'mission-lab' && <MissionLabApp />}
+      </Suspense>
     </SpaceforgeLayout>
   );
 };

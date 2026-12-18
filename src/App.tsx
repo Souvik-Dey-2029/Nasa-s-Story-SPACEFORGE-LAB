@@ -64,7 +64,7 @@ function isSentinelPathOrHash(): boolean {
 }
 
 export default function App() {
-  const [progress, setProgress] = useState(0);
+  const [rocketVisible, setRocketVisible] = useState(false);
   const [isSentinelRoute, setIsSentinelRoute] = useState<boolean>(isSentinelPathOrHash);
   const [isSpaceforgeRoute, setIsSpaceforgeRoute] = useState<boolean>(isSpaceforgePathOrHash);
   const [isSpaceforgeDesktop, setIsSpaceforgeDesktop] = useState<boolean>(isSpaceforgeDesktopPath);
@@ -184,12 +184,12 @@ export default function App() {
       <div className="grain" aria-hidden="true" />
 
       {/* Futuristic Rocket Cursor for Moon & Mars Storytelling (active after Chapter title cards, hidden on final ending) */}
-      <RocketCursor visible={progress >= 0.098 && progress < 2.380} />
+      <RocketCursor visible={rocketVisible} />
 
       {/* Master Scroll-Driven Continuous Cinematic Experience */}
       <main id="story-main" tabIndex={-1}>
         <ScrollStoryController
-          onProgressChange={setProgress}
+          onRocketVisibleChange={setRocketVisible}
           onExploreSpaceforge={handleExploreSpaceforge}
         />
       </main>

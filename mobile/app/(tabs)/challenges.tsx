@@ -21,10 +21,7 @@ export default function ChallengesScreen() {
   const router = useRouter();
 
   const handleStartChallenge = (scenario: RescueScenario) => {
-    router.push({
-      pathname: '/(tabs)/lab',
-      params: { challengeId: scenario.id },
-    });
+    router.push(`/rescue/${scenario.id}` as any);
   };
 
   return (

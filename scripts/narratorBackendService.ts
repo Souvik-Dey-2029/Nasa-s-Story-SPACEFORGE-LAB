@@ -5,8 +5,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { NARRATOR_CONFIG } from '../src/narrator/narratorConfig.js';
-import { getNarrationById, type NarrationEntry } from '../src/narrator/narrationRegistry.js';
+import { NARRATOR_CONFIG } from '../src/narrator/narratorConfig.ts';
+import { getNarrationById, type NarrationEntry } from '../src/narrator/narrationRegistry.ts';
 
 export interface NarrationGenerateRequest {
   narrationId: string;

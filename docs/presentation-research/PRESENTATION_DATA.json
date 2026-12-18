@@ -1,0 +1,38 @@
+{
+  "projectName": "SPACEFORGE LAB & The Tale of NASA's Forgotten Legacy",
+  "projectDescription": "Dual-destination interactive space storytelling and deterministic aerospace engineering learning platform for web and mobile.",
+  "disclaimer": "Independent educational project. Not affiliated with, endorsed by, or flight-qualified by NASA.",
+  "problemStatement": "Space hardware knowledge is fragmented, real spacecraft are inaccessible, and engineering theory is rarely paired with hands-on experimentation.",
+  "solution": "Integrates 3D historical NASA storytelling with an interactive Hardware Explorer, deterministic Rover Engineering Lab, Mars Rover Energy Rescue challenges, and Orbital Mechanics Lab.",
+  "technicalStack": {
+    "web": ["React 18.3.1", "TypeScript 5.6.3", "Vite 5.4.10", "Three.js 0.169.0", "@react-three/fiber 8.17.10", "GSAP 3.12.5", "Framer Motion 11.11.9"],
+    "mobile": ["Expo 58.0.0", "React Native 0.88.2", "expo-router 58.1.0", "expo-sqlite 58.0.19", "Three.js 0.187.0"],
+    "sharedCore": ["packages/spaceforge-core (pure TypeScript)"]
+  },
+  "verifiedFeatures": [
+    { "name": "NASA Storytelling Landing", "route": "/", "status": "Implemented and runtime verified" },
+    { "name": "SPACEFORGE Landing", "route": "/spaceforge", "status": "Implemented and runtime verified" },
+    { "name": "SPACEFORGE Desktop Home", "route": "/spaceforge/desktop", "status": "Implemented and runtime verified" },
+    { "name": "Hardware Explorer & 3D Viewer", "route": "/spaceforge/explore", "status": "Implemented and runtime verified" },
+    { "name": "Engineering Lab", "route": "/spaceforge/lab", "status": "Implemented and runtime verified" },
+    { "name": "Mars Rover Energy Rescue", "route": "/spaceforge/rescue", "status": "Implemented and runtime verified" },
+    { "name": "Orbital Lab", "route": "/spaceforge/orbital", "status": "Implemented and runtime verified" },
+    { "name": "My Experiments", "route": "/spaceforge/experiments", "status": "Implemented and runtime verified" },
+    { "name": "Design Studio", "route": "/spaceforge/design", "status": "Implemented and test verified, runtime verification pending" },
+    { "name": "Mission Lab", "route": "/spaceforge/mission-lab", "status": "Implemented and test verified, runtime verification pending" },
+    { "name": "Mobile App", "route": "mobile/app/", "status": "Implemented and test verified, runtime verification pending" }
+  ],
+  "tests": {
+    "spaceforgeCore": "8/8 passing",
+    "mobileParity": "2/2 passing",
+    "webTypecheck": "PASS",
+    "mobileTypecheck": "PASS",
+    "dataValidation": "PASS (7 warnings: verifiedBy.checker PENDING)"
+  },
+  "knownRisks": [
+    "HTTP 403 Forbidden on some /models/*.glb and /textures/*.jpg requests on secondary routes",
+    "Aborted /narration/*.wav HEAD requests on /",
+    "Low-contrast preset buttons on /spaceforge/orbital",
+    "Mobile Expo Go / physical device runtime not yet verified"
+  ]
+}

@@ -368,7 +368,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    base: './',
+    base: '/',
     plugins: [react(), sentinelSecurityPlugin()],
     build: {
       sourcemap: false, // Strict protection against source-map exposure

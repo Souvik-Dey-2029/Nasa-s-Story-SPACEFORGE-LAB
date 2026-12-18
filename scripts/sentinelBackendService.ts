@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { getStorageAdapter } from './sentinelStorage.js';
+import { getStorageAdapter } from './sentinelStorage.ts';
 
 // -----------------------------------------------------------------------------
 // Types & Data Contracts
