@@ -19,6 +19,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="hardware/[id]" options={{ title: 'Hardware Details' }} />
+        <Stack.Screen name="mission-lab" options={{ title: 'Mission Lab' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
     </>
