@@ -78,7 +78,14 @@ export default function MissionLabScreen() {
   const [solarTilted, setSolarTilted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [nearWaypoint, setNearWaypoint] = useState(false);
-  const [statusLog, setStatusLog] = useState('Use the joystick to drive toward green beacons.');
+  const [points, setPoints] = useState(0);
+  const [statusLog, setStatusLog] = useState('Drive with joystick to a green Opportunity science beacon.');
+
+  const OPPORTUNITY_TASKS = [
+    'Task 1: Eagle Crater Hematite Scan (+100 pts)',
+    'Task 2: Endurance Crater Stratigraphy (+150 pts)',
+    'Task 3: Victoria Crater Rim Survey (+200 pts)',
+  ];
   const [history, setHistory] = useState<SavedExperiment[]>([]);
 
   const loadHistory = useCallback(() => {
@@ -114,26 +121,11 @@ export default function MissionLabScreen() {
     setDistanceM(0);
     setHeadingDeg(90);
     setScienceCount(0);
+    setPoints(0);
     setSolarTilted(false);
     setPaused(false);
-    setStatusLog('Touch controls active. Drive and scan targets.');
+    setStatusLog('Drive with joystick to a green Opportunity science beacon.');
     setStage('play');
-  };
-
-  const handleMove = () => {
-    if (paused) return;
-    if (soc <= 5) {
-      setStatusLog('Critical battery! Hibernate or Tilt Solar to recharge.');
-      return;
-    }
-    setSoc((v) => Math.max(0, v - 4));
-    setDistanceM((d) => d + 120);
-    setStatusLog('Drove 120m toward science waypoint.');
-  };
-
-  const handleSteer = (delta: number) => {
-    if (paused) return;
-    setHeadingDeg((h) => (h + delta + 360) % 360);
   };
 
   const handleScan = () => {
@@ -144,8 +136,10 @@ export default function MissionLabScreen() {
     }
     setSoc((v) => Math.max(0, v - 6));
     const nextSci = Math.min(selectedMission.targetScience, scienceCount + 1);
+    const earned = 100 + scienceCount * 50;
+    setPoints((p) => p + earned);
     setScienceCount(nextSci);
-    setStatusLog(`Science target ${nextSci}/${selectedMission.targetScience} analyzed.`);
+    setStatusLog(`Completed Task ${nextSci}/${selectedMission.targetScience} (+${earned} pts)!`);
     if (nextSci >= selectedMission.targetScience) {
       setStage('results');
     }
@@ -183,6 +177,63 @@ export default function MissionLabScreen() {
 
   const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
   const ss = String(elapsedSec % 60).padStart(2, '0');
+
+  if (stage === 'play') {
+    const currentTask = OPPORTUNITY_TASKS[Math.min(scienceCount, OPPORTUNITY_TASKS.length - 1)];
+    return (
+      <View style={styles.fullScreenWrap}>
+        <MarsMissionViewport
+          modelFile={selectedMission.roverModel}
+          paused={paused}
+          solarTilted={solarTilted}
+          fullScreen
+          onTelemetry={(t) => {
+            setHeadingDeg(t.headingDeg);
+            setNearWaypoint(t.nearWaypoint);
+          }}
+          onDriveTick={(delta) => {
+            setDistanceM((d) => Math.round(d + delta));
+            setSoc((v) => Math.max(0, Number((v - delta * 0.04).toFixed(1))));
+          }}
+        />
+
+        {/* Top HUD + Opportunity Task Overlay */}
+        <View style={styles.topOverlay}>
+          <View style={styles.hudBar}>
+            <Text style={styles.hudText}>SOC {soc}%</Text>
+            <Text style={styles.hudText}>SOL {sol}</Text>
+            <Text style={styles.hudText}>{mm}:{ss}</Text>
+            <Text style={styles.hudText}>{points} PTS</Text>
+          </View>
+          <View style={styles.taskBanner}>
+            <Text style={styles.taskTitle}>{currentTask}</Text>
+            <Text style={styles.taskSub}>
+              {nearWaypoint ? 'BEACON IN RANGE — Tap Scan!' : statusLog} · {distanceM}m · {headingDeg}°
+            </Text>
+          </View>
+        </View>
+
+        {/* Bottom Action Bar (No Steer/Move buttons) */}
+        <View style={styles.bottomBar}>
+          <Pressable style={[styles.actionBtn, nearWaypoint && styles.actionBtnReady]} onPress={handleScan}>
+            <Text style={styles.actionBtnText}>Scan</Text>
+          </Pressable>
+          <Pressable style={styles.actionBtn} onPress={handleHibernate}>
+            <Text style={styles.actionBtnText}>Hibernate</Text>
+          </Pressable>
+          <Pressable style={styles.actionBtn} onPress={handleTiltSolar}>
+            <Text style={styles.actionBtnText}>{solarTilted ? 'Tilted' : 'Tilt Solar'}</Text>
+          </Pressable>
+          <Pressable style={styles.actionBtn} onPress={() => setPaused((p) => !p)}>
+            <Text style={styles.actionBtnText}>{paused ? 'Resume' : 'Pause'}</Text>
+          </Pressable>
+          <Pressable style={styles.actionBtn} onPress={() => setStage('results')}>
+            <Text style={styles.actionBtnText}>End</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -247,71 +298,6 @@ export default function MissionLabScreen() {
           <Pressable style={styles.primaryBtn} onPress={launchGameplay}>
             <Text style={styles.primaryBtnText}>LAUNCH MISSION</Text>
           </Pressable>
-        </View>
-      )}
-
-      {/* SCREEN 18: ACTUAL MISSION GAMEPLAY */}
-      {stage === 'play' && (
-        <View style={styles.section}>
-          <View style={styles.hudBar}>
-            <Text style={styles.hudText}>SOC {soc}%</Text>
-            <Text style={styles.hudText}>TIME {mm}:{ss}</Text>
-            <Text style={styles.hudText}>SOL {sol}</Text>
-          </View>
-
-          <MarsMissionViewport
-            modelFile={selectedMission.roverModel}
-            paused={paused}
-            solarTilted={solarTilted}
-            onTelemetry={(t) => {
-              setHeadingDeg(t.headingDeg);
-              setNearWaypoint(t.nearWaypoint);
-            }}
-            onDriveTick={(delta) => {
-              setDistanceM((d) => Math.round(d + delta));
-              setSoc((v) => Math.max(0, Number((v - delta * 0.04).toFixed(1))));
-            }}
-          />
-
-          <View style={styles.hudBar}>
-            <Text style={styles.hudSub}>DIST {distanceM}m</Text>
-            <Text style={styles.hudSub}>HDG {headingDeg}°</Text>
-            <Text style={styles.hudSub}>
-              {nearWaypoint ? 'BEACON IN RANGE' : `SCI ${scienceCount}/${selectedMission.targetScience}`}
-            </Text>
-          </View>
-
-          <Text style={styles.statusLog}>{statusLog}</Text>
-
-          <View style={styles.controlsGrid}>
-            <Pressable style={styles.ctrlBtn} onPress={() => handleSteer(-15)}>
-              <Text style={styles.ctrlText}>◀ Steer</Text>
-            </Pressable>
-            <Pressable style={[styles.ctrlBtn, styles.ctrlPrimary]} onPress={handleMove}>
-              <Text style={styles.ctrlPrimaryText}>Move</Text>
-            </Pressable>
-            <Pressable style={styles.ctrlBtn} onPress={() => handleSteer(15)}>
-              <Text style={styles.ctrlText}>Steer ▶</Text>
-            </Pressable>
-            <Pressable style={styles.ctrlBtn} onPress={handleScan}>
-              <Text style={styles.ctrlText}>Scan</Text>
-            </Pressable>
-            <Pressable style={styles.ctrlBtn} onPress={handleHibernate}>
-              <Text style={styles.ctrlText}>Hibernate</Text>
-            </Pressable>
-            <Pressable style={styles.ctrlBtn} onPress={handleTiltSolar}>
-              <Text style={styles.ctrlText}>{solarTilted ? 'Solar: Tilted' : 'Tilt Solar'}</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.rowBetween}>
-            <Pressable style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setPaused((p) => !p)}>
-              <Text style={styles.secondaryBtnText}>{paused ? 'Resume' : 'Pause'}</Text>
-            </Pressable>
-            <Pressable style={[styles.secondaryBtn, { flex: 1 }]} onPress={() => setStage('results')}>
-              <Text style={styles.secondaryBtnText}>End Mission</Text>
-            </Pressable>
-          </View>
         </View>
       )}
 
@@ -438,4 +424,38 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: { color: SpaceforgeTheme.colors.textPrimary, fontSize: 13, fontWeight: '600' },
   historyRow: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: SpaceforgeTheme.colors.border, gap: 2 },
+  fullScreenWrap: { flex: 1, backgroundColor: '#2B1610' },
+  topOverlay: { position: 'absolute', top: 10, left: 12, right: 12, gap: 6 },
+  taskBanner: {
+    backgroundColor: 'rgba(27, 35, 43, 0.88)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 2,
+  },
+  taskTitle: { color: SpaceforgeTheme.colors.primaryOrange, fontSize: 13, fontWeight: '700' },
+  taskSub: { color: SpaceforgeTheme.colors.white, fontSize: 11 },
+  bottomBar: {
+    position: 'absolute',
+    bottom: 14,
+    right: 12,
+    left: 116,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 6,
+  },
+  actionBtn: {
+    backgroundColor: 'rgba(27, 35, 43, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 253, 248, 0.25)',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  actionBtnReady: {
+    backgroundColor: SpaceforgeTheme.colors.primaryOrange,
+    borderColor: SpaceforgeTheme.colors.white,
+  },
+  actionBtnText: { color: SpaceforgeTheme.colors.white, fontSize: 12, fontWeight: '700' },
 });

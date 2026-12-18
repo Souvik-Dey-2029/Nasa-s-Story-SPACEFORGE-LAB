@@ -17,6 +17,7 @@ export interface MarsMissionViewportProps {
   modelFile: string;
   paused: boolean;
   solarTilted: boolean;
+  fullScreen?: boolean;
   onTelemetry?: (data: { x: number; z: number; headingDeg: number; nearWaypoint: boolean }) => void;
   onDriveTick?: (distanceDelta: number) => void;
 }
@@ -230,6 +231,7 @@ const MARS_GAME_HTML = `<!DOCTYPE html>
 export function MarsMissionViewport({
   modelFile,
   paused,
+  fullScreen = false,
   onTelemetry,
   onDriveTick,
 }: MarsMissionViewportProps) {
@@ -319,7 +321,7 @@ export function MarsMissionViewport({
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, fullScreen && styles.containerFull]}>
       <NativeWebView
         ref={webviewRef}
         source={{ html: MARS_GAME_HTML }}
@@ -358,6 +360,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#2B1610',
     borderWidth: 1,
     borderColor: SpaceforgeTheme.colors.border,
+  },
+  containerFull: {
+    flex: 1,
+    height: undefined,
+    borderRadius: 0,
+    borderWidth: 0,
   },
   webview: { flex: 1, backgroundColor: 'transparent' },
   loadingOverlay: {
