@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import {
@@ -24,6 +25,7 @@ const STEPS: { id: LabStep; label: string }[] = [
 const ROVER_OPTIONS = HARDWARE_CATALOG.filter((h) => h.category === 'Mars').slice(0, 4);
 
 export default function EngineeringLabScreen() {
+  const router = useRouter();
   const [step, setStep] = useState<LabStep>(1);
   const [selectedId, setSelectedId] = useState<string>(ROVER_OPTIONS[0]?.id ?? 'opportunity');
   const [config, setConfig] = useState<RoverConfig>(DEFAULT_ROVER_CONFIG);
@@ -90,6 +92,21 @@ export default function EngineeringLabScreen() {
 
       {step === 1 && (
         <View style={styles.section}>
+          <Pressable
+            onPress={() => router.push('/mission-lab')}
+            style={[styles.selectCard, { borderColor: SpaceforgeTheme.colors.steelBlue, backgroundColor: SpaceforgeTheme.colors.tealSoft }]}
+            accessibilityRole="button"
+          >
+            <View style={styles.selectBody}>
+              <Text style={[styles.selectTitle, { color: SpaceforgeTheme.colors.steelBlue }]}>
+                Open Mission Lab Dashboards
+              </Text>
+              <Text style={styles.selectSub}>
+                Opportunity, Voyager 1, InSight & Apollo LM subsystems
+              </Text>
+            </View>
+            <AppIcon name="chevron-right" size={18} color={SpaceforgeTheme.colors.steelBlue} />
+          </Pressable>
           <Text style={styles.heading}>Choose a Rover</Text>
           {ROVER_OPTIONS.map((item) => {
             const selected = item.id === selectedId;
