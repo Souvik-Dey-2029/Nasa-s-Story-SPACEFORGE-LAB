@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
   },
   webview: { flex: 1, backgroundColor: 'transparent' },
   loadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(43, 22, 16, 0.8)',
     alignItems: 'center',
     justifyContent: 'center',
