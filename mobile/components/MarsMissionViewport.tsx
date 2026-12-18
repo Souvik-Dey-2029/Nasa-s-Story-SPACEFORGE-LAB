@@ -17,6 +17,8 @@ export interface MarsMissionViewportProps {
   modelFile: string;
   paused: boolean;
   solarTilted: boolean;
+  cameraMode?: 'chase' | 'top' | 'rover';
+  dustStorm?: boolean;
   fullScreen?: boolean;
   onTelemetry?: (data: { x: number; z: number; headingDeg: number; nearWaypoint: boolean }) => void;
   onDriveTick?: (distanceDelta: number) => void;
@@ -210,9 +212,16 @@ const MARS_GAME_HTML = `<!DOCTYPE html>
     let rx = 0, rz = 0, yaw = 0;
     let joyX = 0, joyY = 0;
     let isPaused = false;
+    let camMode = 'chase';
 
     window.setJoystick = (x, y) => { joyX = x; joyY = y; };
     window.setPaused = (p) => { isPaused = p; };
+    window.setCameraMode = (m) => { camMode = m; };
+    window.setDustStorm = (active) => {
+      scene.fog.density = active ? 0.055 : 0.022;
+      scene.background.set(active ? '#5A2A1A' : '#3B1D14');
+      dustMat.opacity = active ? 0.85 : 0.45;
+    };
 
     let lastTick = performance.now();
     let telemetryTimer = 0;
@@ -252,13 +261,21 @@ const MARS_GAME_HTML = `<!DOCTYPE html>
       roverGroup.position.set(rx, ry, rz);
       roverGroup.rotation.y = yaw;
 
-      // Smooth Chase Camera
-      const camDist = 4.8;
-      const camHeight = 2.6;
+      // Smooth Camera Modes: chase | top | rover
+      let camDist = 4.8, camHeight = 2.6, lookY = 0.6;
+      if (camMode === 'top') {
+        camDist = 0.5;
+        camHeight = 14.0;
+        lookY = 0;
+      } else if (camMode === 'rover') {
+        camDist = 2.3;
+        camHeight = 1.2;
+        lookY = 0.5;
+      }
       const targetCamX = rx - Math.sin(yaw) * camDist;
       const targetCamZ = rz - Math.cos(yaw) * camDist;
-      camera.position.lerp(new THREE.Vector3(targetCamX, ry + camHeight, targetCamZ), 0.1);
-      camera.lookAt(rx, ry + 0.6, rz);
+      camera.position.lerp(new THREE.Vector3(targetCamX, ry + camHeight, targetCamZ), 0.12);
+      camera.lookAt(rx, ry + lookY, rz);
 
       renderer.render(scene, camera);
     }
@@ -277,6 +294,8 @@ const MARS_GAME_HTML = `<!DOCTYPE html>
 export function MarsMissionViewport({
   modelFile,
   paused,
+  cameraMode = 'chase',
+  dustStorm = false,
   fullScreen = false,
   onTelemetry,
   onDriveTick,
@@ -293,6 +312,14 @@ export function MarsMissionViewport({
   useEffect(() => {
     webviewRef.current?.injectJavaScript(`window.setPaused(${paused ? 'true' : 'false'}); true;`);
   }, [paused]);
+
+  useEffect(() => {
+    webviewRef.current?.injectJavaScript(`window.setCameraMode("${cameraMode}"); true;`);
+  }, [cameraMode]);
+
+  useEffect(() => {
+    webviewRef.current?.injectJavaScript(`window.setDustStorm(${dustStorm ? 'true' : 'false'}); true;`);
+  }, [dustStorm]);
 
   const panResponder = useMemo(
     () =>

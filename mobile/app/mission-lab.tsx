@@ -27,6 +27,8 @@ export default function MissionLabScreen() {
   const [paused, setPaused] = useState(false);
   const [nearWaypoint, setNearWaypoint] = useState(false);
   const [points, setPoints] = useState(0);
+  const [cameraMode, setCameraMode] = useState<'chase' | 'top' | 'rover'>('chase');
+  const [dustStorm, setDustStorm] = useState(false);
   const [statusLog, setStatusLog] = useState('Drive with joystick to a green Opportunity science beacon.');
 
   const PREP_STAGES = [
@@ -100,10 +102,22 @@ export default function MissionLabScreen() {
 
   const handleHibernate = () => {
     if (paused) return;
-    const gain = solarTilted ? 18 : 11;
+    const baseGain = solarTilted ? 18 : 11;
+    const gain = dustStorm ? Math.max(4, Math.round(baseGain * 0.4)) : baseGain;
+    const nextSol = sol + 1;
+    const stormNext = nextSol % 3 === 0;
     setSoc((v) => Math.min(100, v + gain));
-    setSol((s) => s + 1);
-    setStatusLog(`Hibernated to Sol ${sol + 1}. Recovered +${gain}% SOC.`);
+    setSol(nextSol);
+    setDustStorm(stormNext);
+    setStatusLog(
+      stormNext
+        ? `Sol ${nextSol}: DUST STORM! +${gain}% SOC recovered.`
+        : `Sol ${nextSol}: Clear skies. Recovered +${gain}% SOC.`
+    );
+  };
+
+  const handleCycleCamera = () => {
+    setCameraMode((m) => (m === 'chase' ? 'top' : m === 'top' ? 'rover' : 'chase'));
   };
 
   const handleTiltSolar = () => {
@@ -140,6 +154,8 @@ export default function MissionLabScreen() {
           modelFile={selectedMission.roverModel}
           paused={paused}
           solarTilted={solarTilted}
+          cameraMode={cameraMode}
+          dustStorm={dustStorm}
           fullScreen
           onTelemetry={(t) => {
             setHeadingDeg(t.headingDeg);
@@ -177,6 +193,9 @@ export default function MissionLabScreen() {
           </Pressable>
           <Pressable style={styles.actionBtn} onPress={handleTiltSolar}>
             <Text style={styles.actionBtnText}>{solarTilted ? 'Tilted' : 'Tilt Solar'}</Text>
+          </Pressable>
+          <Pressable style={styles.actionBtn} onPress={handleCycleCamera}>
+            <Text style={styles.actionBtnText}>Cam: {cameraMode.toUpperCase()}</Text>
           </Pressable>
           <Pressable style={styles.actionBtn} onPress={() => setPaused((p) => !p)}>
             <Text style={styles.actionBtnText}>{paused ? 'Resume' : 'Pause'}</Text>
