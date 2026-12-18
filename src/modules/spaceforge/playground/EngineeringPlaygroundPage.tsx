@@ -23,8 +23,9 @@ import { SPACECRAFT_CATALOG, type SpacecraftCatalogItem } from '../explorer/mode
 import { SocChart } from '../components/SocChart';
 import { exportExperimentJson } from '../data/storage';
 import type { PlaygroundMode } from '../layouts/SpaceforgeLayout';
-import { computeModelVisualFeedback } from './modelInteractionMap';
+import { computeModelVisualFeedback, type VisualFeedbackState } from './modelInteractionMap';
 import { OrbitScene3D } from './OrbitScene3D';
+import { getHardwareProfile } from './hardwareCompatibility';
 
 interface EngineeringPlaygroundPageProps {
   initialMode?: PlaygroundMode;
@@ -84,16 +85,98 @@ function ViewportLoader({ name }: { name: string }) {
   );
 }
 
-function ViewportModel({ path, wireframe }: { path: string; wireframe: boolean }) {
+function ViewportModel({
+  path,
+  wireframe,
+  mode,
+  visualFeedback,
+  activeDesignCategory,
+}: {
+  path: string;
+  wireframe: boolean;
+  mode: PlaygroundMode;
+  visualFeedback: VisualFeedbackState;
+  activeDesignCategory: ComponentCategory | null;
+}) {
   const { scene } = useGLTF(path);
-  useEffect(() => {
-    scene.traverse((obj: any) => {
+  const origRef = React.useRef<Map<string, { emissiveHex: number; emissiveIntensity: number }>>(new Map());
+
+  // Clone scene and all materials so Playground effects never mutate the shared useGLTF cache
+  const clonedScene = useMemo(() => {
+    const clone = scene.clone(true);
+    origRef.current.clear();
+    clone.traverse((obj: any) => {
       if (obj.isMesh && obj.material) {
-        obj.material.wireframe = wireframe;
+        if (Array.isArray(obj.material)) {
+          obj.material = obj.material.map((m: any) => m.clone());
+          const first = obj.material[0];
+          if (first) {
+            origRef.current.set(obj.uuid, {
+              emissiveHex: first.emissive ? first.emissive.getHex() : 0x000000,
+              emissiveIntensity: first.emissiveIntensity ?? 0,
+            });
+          }
+        } else {
+          obj.material = obj.material.clone();
+          origRef.current.set(obj.uuid, {
+            emissiveHex: obj.material.emissive ? obj.material.emissive.getHex() : 0x000000,
+            emissiveIntensity: obj.material.emissiveIntensity ?? 0,
+          });
+        }
       }
     });
-  }, [scene, wireframe]);
-  return <primitive object={scene} />;
+    return clone;
+  }, [scene]);
+
+  // Dispose cloned materials on unmount or model switch
+  useEffect(() => {
+    return () => {
+      clonedScene.traverse((obj: any) => {
+        if (obj.isMesh && obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m: any) => m.dispose?.());
+          } else {
+            obj.material.dispose?.();
+          }
+        }
+      });
+    };
+  }, [clonedScene]);
+
+  useEffect(() => {
+    const categoryKeywords: Record<ComponentCategory, RegExp> = {
+      solar: /solar|panel|array|wing/i,
+      mobility: /wheel|bogie|rocker|suspension|rover_wheel/i,
+      chassis: /chassis|deck|body|bus|frame|hull/i,
+      comms: /dish|antenna|hga|uhf|comms/i,
+      payload: /arm|seis|camera|mast|instrument|sensor|payload/i,
+      battery: /batt|power/i,
+    };
+
+    clonedScene.traverse((obj: any) => {
+      if (obj.isMesh && obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        const orig = origRef.current.get(obj.uuid) ?? { emissiveHex: 0x000000, emissiveIntensity: 0 };
+        const name = `${obj.name || ''} ${obj.parent?.name || ''}`;
+
+        mats.forEach((mat: any) => {
+          mat.wireframe = wireframe;
+          if ((mode === 'energy' || mode === 'rescue') && categoryKeywords.solar.test(name)) {
+            mat.emissive?.set(visualFeedback.solarHighlightColor);
+            mat.emissiveIntensity = visualFeedback.solarEmissiveIntensity;
+          } else if (mode === 'design' && activeDesignCategory && categoryKeywords[activeDesignCategory]?.test(name)) {
+            mat.emissive?.set('#39C8C0');
+            mat.emissiveIntensity = 0.5;
+          } else {
+            mat.emissive?.setHex(orig.emissiveHex);
+            mat.emissiveIntensity = orig.emissiveIntensity;
+          }
+        });
+      }
+    });
+  }, [clonedScene, wireframe, mode, visualFeedback, activeDesignCategory]);
+
+  return <primitive object={clonedScene} />;
 }
 
 const MODES: { id: PlaygroundMode; num: string; label: string }[] = [
@@ -120,7 +203,12 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
   onDeleteExperiment,
 }) => {
   const [mode, setMode] = useState<PlaygroundMode>(initialMode);
-  const [selectedCraft, setSelectedCraft] = useState<SpacecraftCatalogItem>(SPACECRAFT_CATALOG[0]);
+  const [selectedCraft, setSelectedCraft] = useState<SpacecraftCatalogItem>(
+    () => SPACECRAFT_CATALOG.find((c) => c.id === 'opportunity') ?? SPACECRAFT_CATALOG[0]
+  );
+  const profile = useMemo(() => getHardwareProfile(selectedCraft.id), [selectedCraft.id]);
+  const isModeSupported = profile.supportedModes.includes(mode);
+
   const [wireframe, setWireframe] = useState(false);
   const [autoRotate, setAutoRotate] = useState(true);
   const [cameraKey, setCameraKey] = useState(0);
@@ -130,10 +218,38 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
   }, [initialMode]);
 
   // Mode 1: Energy Simulation state
-  const [baseline] = useState<RoverConfig>(DEFAULT_ROVER_CONFIG);
+  const [baseline, setBaseline] = useState<RoverConfig>(DEFAULT_ROVER_CONFIG);
   const [energyConfig, setEnergyConfig] = useState<RoverConfig>(DEFAULT_ROVER_CONFIG);
   const [expTitle, setExpTitle] = useState('');
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  // Sync hardware profile when spacecraft changes
+  const handleSelectCraft = (next: SpacecraftCatalogItem) => {
+    setSelectedCraft(next);
+    const nextProfile = getHardwareProfile(next.id);
+    if (nextProfile.energyProfile) {
+      setBaseline(nextProfile.energyProfile.config);
+      setEnergyConfig(nextProfile.energyProfile.config);
+    }
+    if (nextProfile.orbitProfile?.supported) {
+      setOrbitBody(nextProfile.orbitProfile.defaultBody);
+      setAltitudeKm(nextProfile.orbitProfile.defaultAltitudeKm);
+    }
+    if (nextProfile.designProfile.supported && nextProfile.designProfile.designType === 'lander') {
+      const custom = nextProfile.designProfile.customComponents;
+      setDesign({
+        name: `${next.name.split('(')[0].trim()} Configuration`,
+        chassisId: custom?.chassis?.[0]?.id ?? DEFAULT_ROVER_DESIGN.chassisId,
+        solarId: custom?.solar?.[0]?.id ?? DEFAULT_ROVER_DESIGN.solarId,
+        batteryId: custom?.battery?.[0]?.id ?? DEFAULT_ROVER_DESIGN.batteryId,
+        mobilityId: '',
+        payloadId: custom?.payload?.[0]?.id ?? DEFAULT_ROVER_DESIGN.payloadId,
+        commsId: custom?.comms?.[0]?.id ?? DEFAULT_ROVER_DESIGN.commsId,
+      });
+    } else if (nextProfile.designProfile.supported && nextProfile.designProfile.designType === 'rover') {
+      setDesign({ ...DEFAULT_ROVER_DESIGN, name: `${next.name.split('—')[0].trim()} Custom` });
+    }
+  };
 
   const energyComparison = useMemo(
     () => compareRoverConfigs(baseline, energyConfig),
@@ -144,11 +260,6 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
     () => generateMentorExplanation({ module: 'engineering-lab', config: energyConfig, result: energyResult }),
     [energyConfig, energyResult]
   );
-  const visualFeedback = useMemo(
-    () => computeModelVisualFeedback(energyConfig, energyResult),
-    [energyConfig, energyResult]
-  );
-
   // Mode 2: Mission Rescue state
   const [scenario, setScenario] = useState<RescueScenario>(RESCUE_SCENARIOS[0]);
   const [decision, setDecision] = useState<RescueDecision>(RESCUE_SCENARIOS[0].recommendedDecision);
@@ -156,6 +267,18 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
     () => evaluateRescueScenario(scenario, scenario.defaultFailure, decision),
     [scenario, decision]
   );
+
+  const visualFeedback = useMemo(() => {
+    if (mode === 'rescue') {
+      const isDust = scenario.id.includes('dust');
+      const isComms = scenario.id.includes('comms');
+      return computeModelVisualFeedback(energyConfig, rescueOutcome.simulation, {
+        dustFactorOverride: isDust ? 0.45 : undefined,
+        commsDisabled: isComms && decision.commsHoursPerDay === 0,
+      });
+    }
+    return computeModelVisualFeedback(energyConfig, energyResult);
+  }, [mode, scenario.id, decision.commsHoursPerDay, energyConfig, energyResult, rescueOutcome.simulation]);
 
   // Mode 3: Orbital Experiment state
   const [orbitBody, setOrbitBody] = useState<'earth' | 'mars'>('earth');
@@ -168,7 +291,41 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
 
   // Mode 4: Design Studio state
   const [design, setDesign] = useState<RoverDesign>(DEFAULT_ROVER_DESIGN);
-  const designEval = useMemo(() => evaluateRoverDesign(design), [design]);
+  const [activeDesignCategory, setActiveDesignCategory] = useState<ComponentCategory | null>(null);
+  const designEval = useMemo(() => {
+    if (profile.designProfile.designType === 'lander' && profile.designProfile.customComponents) {
+      const custom = profile.designProfile.customComponents;
+      const selected = [
+        custom.chassis?.find((c) => c.id === design.chassisId) ?? custom.chassis?.[0],
+        custom.solar?.find((c) => c.id === design.solarId) ?? custom.solar?.[0],
+        custom.battery?.find((c) => c.id === design.batteryId) ?? custom.battery?.[0],
+        custom.payload?.find((c) => c.id === design.payloadId) ?? custom.payload?.[0],
+        custom.comms?.find((c) => c.id === design.commsId) ?? custom.comms?.[0],
+      ].filter((c): c is NonNullable<typeof c> => Boolean(c));
+
+      const totalMassKg = selected.reduce((s, c) => s + c.massKg, 0);
+      const solarRatedW = selected.find((c) => c.category === 'solar')?.powerW ?? 600;
+      const batteryCapacityWh = selected.find((c) => c.category === 'battery')?.capacityWh ?? 1400;
+      const peakPowerDrawW = selected.filter((c) => c.category !== 'solar').reduce((s, c) => s + (c.powerW ?? 0), 0);
+      const warnings: string[] = [];
+      if (peakPowerDrawW > solarRatedW * 0.5) {
+        warnings.push('Peak lander load exceeds 50% of rated solar output; Mars dust may tighten margin.');
+      }
+      if (totalMassKg > 360) {
+        warnings.push(`Total lander mass (${totalMassKg} kg) approaches cruise-stage margin.`);
+      }
+      return {
+        totalMassKg,
+        solarRatedW,
+        batteryCapacityWh,
+        peakPowerDrawW,
+        compatible: warnings.length === 0,
+        warnings,
+        selectedComponents: selected,
+      };
+    }
+    return evaluateRoverDesign(design);
+  }, [design, profile.designProfile]);
 
   // Mode 5: Saved Work state
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -182,7 +339,7 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
       createdAt: new Date().toISOString(),
       config: energyConfig,
       result: energyResult,
-      notes: energyGuidance.summary,
+      notes: `[craft:${selectedCraft.id}] ${energyGuidance.summary}`,
     };
     onSaveExperiment(record);
     setExpTitle('');
@@ -201,6 +358,11 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
   };
 
   const handleResumeExperiment = (exp: ExperimentRecord) => {
+    const match = exp.notes?.match(/^\[craft:([^\]]+)\]/);
+    if (match) {
+      const craft = SPACECRAFT_CATALOG.find((c) => c.id === match[1]);
+      if (craft) setSelectedCraft(craft);
+    }
     setEnergyConfig(exp.config);
     setMode('energy');
   };
@@ -262,7 +424,7 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
               value={selectedCraft.id}
               onChange={(e) => {
                 const next = SPACECRAFT_CATALOG.find((c) => c.id === e.target.value);
-                if (next) setSelectedCraft(next);
+                if (next) handleSelectCraft(next);
               }}
               style={{
                 padding: '8px 12px',
@@ -438,7 +600,13 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                     />
                   ) : (
                     <Stage environment={null} intensity={0.6} adjustCamera={1.2}>
-                      <ViewportModel path={selectedCraft.modelPath} wireframe={wireframe} />
+                      <ViewportModel
+                        path={selectedCraft.modelPath}
+                        wireframe={wireframe}
+                        mode={mode}
+                        visualFeedback={visualFeedback}
+                        activeDesignCategory={activeDesignCategory}
+                      />
                     </Stage>
                   )}
                 </Suspense>
@@ -521,6 +689,55 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
             overflowY: 'auto',
           }}
         >
+          {!isModeSupported ? (
+            <div
+              style={{
+                padding: 18,
+                borderRadius: 12,
+                background: 'rgba(212, 119, 78, 0.1)',
+                border: '1px solid rgba(212, 119, 78, 0.4)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+              }}
+            >
+              <div style={{ fontSize: 11, fontFamily: 'var(--sf-font-mono)', color: '#E5B96B', textTransform: 'uppercase' }}>
+                Hardware Compatibility Notice · {profile.typeLabel}
+              </div>
+              <h2 style={{ fontSize: 17, margin: 0, color: '#F0EDE5' }}>
+                {selectedCraft.name} is not compatible with {MODES.find((m) => m.id === mode)?.label} mode
+              </h2>
+              <p style={{ margin: 0, fontSize: 13, color: '#D1D5DB', lineHeight: 1.5 }}>
+                {profile.incompatibilityReasons[mode]?.reason ??
+                  `This spacecraft (${profile.typeLabel}) does not support ${mode} experiments.`}
+              </p>
+              {profile.incompatibilityReasons[mode]?.recommendedCraftId && (() => {
+                const recId = profile.incompatibilityReasons[mode]!.recommendedCraftId;
+                const recCraft = SPACECRAFT_CATALOG.find((c) => c.id === recId);
+                if (!recCraft) return null;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCraft(recCraft)}
+                    style={{
+                      alignSelf: 'flex-start',
+                      padding: '9px 14px',
+                      borderRadius: 8,
+                      border: 'none',
+                      background: '#39C8C0',
+                      color: '#0D1318',
+                      fontWeight: 600,
+                      fontSize: 12,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Switch to {recCraft.name}
+                  </button>
+                );
+              })()}
+            </div>
+          ) : (
+            <>
           {/* MODE 1: ENERGY */}
           {mode === 'energy' && (
             <>
@@ -858,14 +1075,29 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                 <h2 style={{ fontSize: 18, margin: '4px 0 0', color: '#F0EDE5' }}>Design Studio</h2>
               </div>
 
+              <div style={{ fontSize: 11, color: '#A8B2B8', background: 'rgba(17, 24, 32, 0.5)', padding: '8px 10px', borderRadius: 8 }}>
+                {profile.designProfile.assemblyNote}
+              </div>
+
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                {DESIGN_CATEGORIES.map((cat) => {
-                  const options = COMPONENT_CATALOG.filter((c) => c.category === cat.key);
+                {DESIGN_CATEGORIES.filter((cat) =>
+                  profile.designProfile.supportedCategories.includes(cat.key)
+                ).map((cat) => {
+                  const options =
+                    profile.designProfile.customComponents?.[cat.key] ??
+                    COMPONENT_CATALOG.filter((c) => c.category === cat.key);
                   return (
-                    <label key={cat.key} style={{ fontSize: 11, color: '#A8B2B8', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <label
+                      key={cat.key}
+                      onMouseEnter={() => setActiveDesignCategory(cat.key)}
+                      onMouseLeave={() => setActiveDesignCategory(null)}
+                      style={{ fontSize: 11, color: '#A8B2B8', display: 'flex', flexDirection: 'column', gap: 4 }}
+                    >
                       {cat.label}
                       <select
                         value={design[cat.field]}
+                        onFocus={() => setActiveDesignCategory(cat.key)}
+                        onBlur={() => setActiveDesignCategory(null)}
                         onChange={(e) => setDesign((d) => ({ ...d, [cat.field]: e.target.value }))}
                         style={{
                           padding: '6px 8px',
@@ -1002,6 +1234,8 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                   ))}
                 </div>
               )}
+            </>
+          )}
             </>
           )}
         </section>

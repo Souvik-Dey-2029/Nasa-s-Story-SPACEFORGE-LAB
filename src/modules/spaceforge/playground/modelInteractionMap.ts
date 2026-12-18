@@ -14,11 +14,12 @@ export interface VisualFeedbackState {
 
 export function computeModelVisualFeedback(
   config: RoverConfig,
-  result: RoverSimulationResult
+  result: RoverSimulationResult,
+  options?: { dustFactorOverride?: number; commsDisabled?: boolean }
 ): VisualFeedbackState {
   const solarRatio = Math.min(1, config.solarPanelRatedW / 250);
   const sunlightRatio = Math.min(1, config.effectiveSunlightHours / 12);
-  const dustFactor = config.environment === 'earth' ? 1 : 0.85;
+  const dustFactor = options?.dustFactorOverride ?? (config.environment === 'earth' ? 1 : 0.85);
   const energyFlowRate = Math.max(0.05, Math.min(1, solarRatio * sunlightRatio * dustFactor));
 
   const dustOpacity = Math.max(0, Math.min(0.65, (1 - dustFactor) * 0.9));
@@ -43,7 +44,7 @@ export function computeModelVisualFeedback(
     batteryFillPct,
     batteryStatusColor,
     mobilityLoadLevel,
-    commsActive: config.commsHoursPerDay > 0,
+    commsActive: !options?.commsDisabled && config.commsHoursPerDay > 0,
     summaryTag: result.viable
       ? `Net +${result.netDailyEnergyWh.toFixed(0)} Wh/day · SOC ${batteryFillPct.toFixed(0)}%`
       : `Deficit ${result.netDailyEnergyWh.toFixed(0)} Wh/day · Reserve Breach`,
