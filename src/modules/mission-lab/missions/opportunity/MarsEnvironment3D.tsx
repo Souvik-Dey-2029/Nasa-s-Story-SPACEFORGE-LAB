@@ -1,6 +1,6 @@
-import React, { Suspense, useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, Line, OrbitControls, useGLTF, useTexture } from '@react-three/drei';
+import { Environment, Lightformer, Line, OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
@@ -25,14 +25,42 @@ interface MarsEnvironment3DProps {
   controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
 }
 
+function sampleGroundHeight(
+  terrainGroup: THREE.Group | null,
+  dtm: HiriseDtmDataset | null,
+  x: number,
+  z: number,
+  raycaster: THREE.Raycaster,
+  origin: THREE.Vector3,
+  down: THREE.Vector3,
+): number {
+  if (terrainGroup) {
+    origin.set(x, 24, z);
+    raycaster.set(origin, down);
+    const hits = raycaster.intersectObject(terrainGroup, true);
+    if (hits.length > 0) return hits[0].point.y;
+  }
+  return sampleDtmElevation(dtm, x, z);
+}
+
+function lerpAngle(current: number, target: number, t: number): number {
+  let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return current + diff * t;
+}
+
 const RoverModel: React.FC<{
   dtm: HiriseDtmDataset | null;
+  terrainGroupRef: React.RefObject<THREE.Group>;
   x: number;
   z: number;
   yaw: number;
-}> = ({ dtm, x, z, yaw }) => {
+}> = ({ dtm, terrainGroupRef, x, z, yaw }) => {
   const { scene } = useGLTF('/models/opportunity.glb');
   const groupRef = useRef<THREE.Group>(null);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const origin = useMemo(() => new THREE.Vector3(), []);
+  const down = useMemo(() => new THREE.Vector3(0, -1, 0), []);
 
   const roverClone = useMemo(() => {
     const root = scene.clone(true);
@@ -78,15 +106,47 @@ const RoverModel: React.FC<{
     return root;
   }, [scene]);
 
-  useFrame(() => {
+  const smoothPos = useRef(new THREE.Vector3(x, 0, z));
+  const smoothYaw = useRef(yaw);
+  const smoothPitch = useRef(0);
+  const smoothRoll = useRef(0);
+
+  useFrame((_, delta) => {
     if (!groupRef.current) return;
-    const y = sampleDtmElevation(dtm, x, z);
-    const { pitchRad, rollRad } = sampleDtmSlope(dtm, x, z, yaw);
-    groupRef.current.position.set(x, y, z);
+    const t = 1 - Math.exp(-18 * Math.min(0.05, delta));
+
+    smoothPos.current.x = THREE.MathUtils.lerp(smoothPos.current.x, x, t);
+    smoothPos.current.z = THREE.MathUtils.lerp(smoothPos.current.z, z, t);
+    smoothYaw.current = lerpAngle(smoothYaw.current, yaw, t);
+
+    const sx = smoothPos.current.x;
+    const sz = smoothPos.current.z;
+    const syaw = smoothYaw.current;
+
+    const y = sampleGroundHeight(terrainGroupRef.current, dtm, sx, sz, raycaster, origin, down);
+    smoothPos.current.y = THREE.MathUtils.lerp(smoothPos.current.y, y, t);
+
+    // Sample GLB surface at front/back/left/right wheel offsets for realistic chassis tilt
+    const wheelSpan = 0.85;
+    const sinY = Math.sin(syaw);
+    const cosY = Math.cos(syaw);
+    const yFront = sampleGroundHeight(terrainGroupRef.current, dtm, sx + sinY * wheelSpan, sz + cosY * wheelSpan, raycaster, origin, down);
+    const yBack = sampleGroundHeight(terrainGroupRef.current, dtm, sx - sinY * wheelSpan, sz - cosY * wheelSpan, raycaster, origin, down);
+    const yRight = sampleGroundHeight(terrainGroupRef.current, dtm, sx + cosY * wheelSpan, sz - sinY * wheelSpan, raycaster, origin, down);
+    const yLeft = sampleGroundHeight(terrainGroupRef.current, dtm, sx - cosY * wheelSpan, sz + sinY * wheelSpan, raycaster, origin, down);
+
+    const targetPitch = THREE.MathUtils.clamp(-Math.atan2(yFront - yBack, wheelSpan * 2), -0.35, 0.35);
+    const targetRoll = THREE.MathUtils.clamp(Math.atan2(yRight - yLeft, wheelSpan * 2), -0.35, 0.35);
+    const { pitchRad, rollRad } = sampleDtmSlope(dtm, sx, sz, syaw);
+
+    smoothPitch.current = THREE.MathUtils.lerp(smoothPitch.current, targetPitch || pitchRad * 0.45, t);
+    smoothRoll.current = THREE.MathUtils.lerp(smoothRoll.current, targetRoll || rollRad * 0.45, t);
+
+    groupRef.current.position.copy(smoothPos.current);
     groupRef.current.rotation.order = 'YXZ';
-    groupRef.current.rotation.y = yaw;
-    groupRef.current.rotation.x = pitchRad * 0.6;
-    groupRef.current.rotation.z = rollRad * 0.6;
+    groupRef.current.rotation.y = syaw;
+    groupRef.current.rotation.x = smoothPitch.current;
+    groupRef.current.rotation.z = smoothRoll.current;
   });
 
   return (
@@ -96,44 +156,62 @@ const RoverModel: React.FC<{
   );
 };
 
-/** Ground surface built from Opportunity's traverse-area HiRISE DTM and matching orthoimage. */
-const HiriseDtmTerrain: React.FC<{
-  dtm: HiriseDtmDataset;
+/**
+ * Renders the repository's 8K-textured Mars surface GLB model (public/models/mars_surface_terrain_model.glb)
+ * upgraded to PBR MeshStandardMaterial.
+ */
+const MarsGlbGround: React.FC<{
+  terrainGroupRef: React.RefObject<THREE.Group>;
   onTerrainClick?: (x: number, z: number) => void;
-}> = ({ dtm, onTerrainClick }) => {
-  const orthoMap = useTexture('/textures/meridiani_victoria_ortho_full.jpg');
-  const geometry = useMemo(() => {
-    const gridX = dtm.gridSizeX ?? dtm.gridSize;
-    const gridZ = dtm.gridSizeZ ?? dtm.gridSize;
-    const spanX = dtm.terrainWidthM ?? dtm.spanMeters;
-    const spanZ = dtm.terrainDepthM ?? dtm.spanMeters;
-    const geo = new THREE.PlaneGeometry(spanX, spanZ, gridX - 1, gridZ - 1);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      pos.setY(i, sampleDtmElevation(dtm, pos.getX(i), pos.getZ(i)));
-    }
-    geo.computeVertexNormals();
-    return geo;
-  }, [dtm]);
+}> = ({ terrainGroupRef, onTerrainClick }) => {
+  const { scene } = useGLTF('/models/mars_surface_terrain_model.glb');
 
-  useEffect(() => {
-    orthoMap.colorSpace = THREE.SRGBColorSpace;
-    orthoMap.anisotropy = 16;
-    orthoMap.generateMipmaps = true;
-    orthoMap.minFilter = THREE.LinearMipmapLinearFilter;
-    orthoMap.magFilter = THREE.LinearFilter;
-    orthoMap.needsUpdate = true;
-  }, [orthoMap]);
+  const terrainModel = useMemo(() => {
+    const root = scene.clone(true);
+    const scale = 5.2;
+    root.scale.set(scale, scale, scale);
+    root.position.set(-6.677 * scale, 2.2225 * scale, 6.713 * scale);
+    root.updateMatrixWorld(true);
+
+    root.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+
+      const oldMat = mesh.material as THREE.MeshStandardMaterial;
+      const baseMap = oldMat?.map;
+      if (baseMap) {
+        baseMap.generateMipmaps = true;
+        baseMap.minFilter = THREE.LinearMipmapLinearFilter;
+        baseMap.magFilter = THREE.LinearFilter;
+        baseMap.anisotropy = 16;
+        baseMap.colorSpace = THREE.SRGBColorSpace;
+        baseMap.needsUpdate = true;
+      }
+
+      mesh.material = new THREE.MeshStandardMaterial({
+        map: baseMap,
+        color: new THREE.Color('#c8764b'),
+        roughness: 0.92,
+        metalness: 0.04,
+      });
+    });
+
+    return root;
+  }, [scene]);
 
   return (
-    <mesh geometry={geometry} receiveShadow onClick={(e) => {
-      if (!onTerrainClick) return;
-      e.stopPropagation();
-      onTerrainClick(Number(e.point.x.toFixed(1)), Number(e.point.z.toFixed(1)));
-    }}>
-      <meshStandardMaterial map={orthoMap} roughness={1} metalness={0} />
-    </mesh>
+    <group
+      ref={terrainGroupRef}
+      onClick={(e) => {
+        if (!onTerrainClick) return;
+        e.stopPropagation();
+        onTerrainClick(Number(e.point.x.toFixed(1)), Number(e.point.z.toFixed(1)));
+      }}
+    >
+      <primitive object={terrainModel} />
+    </group>
   );
 };
 
@@ -174,19 +252,23 @@ const DustParticles: React.FC<{ active: boolean }> = ({ active }) => {
 
 const CameraController: React.FC<{
   dtm: HiriseDtmDataset | null;
+  terrainGroupRef: React.RefObject<THREE.Group>;
   roverPos: { x: number; z: number; yaw: number };
   mastPanYaw: number;
   cameraPreset: CameraPreset;
   controlsRef: React.MutableRefObject<OrbitControlsImpl | null>;
-}> = ({ dtm, roverPos, mastPanYaw, cameraPreset, controlsRef }) => {
+}> = ({ dtm, terrainGroupRef, roverPos, mastPanYaw, cameraPreset, controlsRef }) => {
   const { camera } = useThree();
   const desiredPos = useMemo(() => new THREE.Vector3(), []);
   const desiredTarget = useMemo(() => new THREE.Vector3(), []);
   const prevPresetRef = useRef<CameraPreset>(cameraPreset);
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const origin = useMemo(() => new THREE.Vector3(), []);
+  const down = useMemo(() => new THREE.Vector3(0, -1, 0), []);
 
   useFrame((_, delta) => {
-    const ry = sampleDtmElevation(dtm, roverPos.x, roverPos.z);
-    const smooth = Math.min(1, delta * 5.0);
+    const ry = sampleGroundHeight(terrainGroupRef.current, dtm, roverPos.x, roverPos.z, raycaster, origin, down);
+    const smooth = 1 - Math.exp(-12 * Math.min(0.05, delta));
 
     if (cameraPreset === 'first_person') {
       const lookYaw = roverPos.yaw + mastPanYaw;
@@ -242,7 +324,7 @@ const CameraController: React.FC<{
     }
 
     if (prevPresetRef.current !== 'top_down') {
-      desiredPos.set(roverPos.x, ry + 520, roverPos.z + 120);
+      desiredPos.set(roverPos.x, ry + 28, roverPos.z + 12);
       desiredTarget.set(roverPos.x, ry + 0.4, roverPos.z);
       camera.position.copy(desiredPos);
       if (controlsRef.current) {
@@ -270,18 +352,20 @@ export const MarsEnvironment3D: React.FC<MarsEnvironment3DProps> = ({
   onTerrainClick,
   controlsRef,
 }) => {
-    const routePoints = useMemo(() => {
+  const terrainGroupRef = useRef<THREE.Group>(null);
+
+  const routePoints = useMemo(() => {
     if (waypoints.length === 0) return null;
     return [
-      [roverPos.x, sampleDtmElevation(dtm, roverPos.x, roverPos.z) + 0.35, roverPos.z] as [number, number, number],
-      ...waypoints.map((w) => [w.x, sampleDtmElevation(dtm, w.x, w.z) + 0.35, w.z] as [number, number, number]),
+      [roverPos.x, 0.35, roverPos.z] as [number, number, number],
+      ...waypoints.map((w) => [w.x, 0.35, w.z] as [number, number, number]),
     ];
-  }, [dtm, roverPos.x, roverPos.z, waypoints]);
+  }, [roverPos.x, roverPos.z, waypoints]);
 
   const trailLinePoints = useMemo(() => {
     if (trailPoints.length < 2) return null;
-    return trailPoints.map(([tx, tz]) => [tx, sampleDtmElevation(dtm, tx, tz) + 0.14, tz] as [number, number, number]);
-  }, [dtm, trailPoints]);
+    return trailPoints.map(([tx, tz]) => [tx, 0.18, tz] as [number, number, number]);
+  }, [trailPoints]);
 
   return (
     <Canvas
@@ -293,35 +377,35 @@ export const MarsEnvironment3D: React.FC<MarsEnvironment3DProps> = ({
         toneMappingExposure: 1.12,
         outputColorSpace: THREE.SRGBColorSpace,
       }}
-      camera={{ position: [0, 1.55, -0.5], fov: cameraPreset === 'first_person' ? 58 : 44, near: 0.1, far: 2200 }}
+      camera={{ position: [0, 1.55, -0.5], fov: cameraPreset === 'first_person' ? 58 : 44, near: 0.1, far: 300 }}
     >
-      <color attach="background" args={[dustStormActive ? '#77716a' : '#9b9690']} />
-      <fog attach="fog" args={[dustStormActive ? '#817b74' : '#a09b94', dustStormActive ? 110 : 520, dustStormActive ? 380 : 1250]} />
+      <color attach="background" args={[dustStormActive ? '#633420' : '#b88869']} />
+      <fog attach="fog" args={[dustStormActive ? '#733e26' : '#b58465', dustStormActive ? 14 : 32, dustStormActive ? 54 : 115]} />
 
       <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={0.8} color="#f2eee8" position={[0, 12, 4]} scale={[24, 24, 1]} rotation={[Math.PI / 2, 0, 0]} />
-        <Lightformer form="rect" intensity={0.35} color="#c6c8c9" position={[-10, 6, -10]} scale={[16, 12, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={2.6} color="#ffd8b8" position={[0, 12, 4]} scale={[24, 24, 1]} rotation={[Math.PI / 2, 0, 0]} />
+        <Lightformer form="rect" intensity={1.4} color="#a9c6e8" position={[-10, 6, -10]} scale={[16, 12, 1]} target={[0, 0, 0]} />
+        <Lightformer form="rect" intensity={1.2} color="#b85d38" position={[0, -5, 0]} scale={[24, 24, 1]} rotation={[-Math.PI / 2, 0, 0]} />
       </Environment>
 
-      <hemisphereLight args={['#d8d7d3', '#59534d', 0.5]} />
+      <hemisphereLight args={['#f5cfb3', '#6e3b28', 0.9]} />
       <directionalLight
         position={[24, 24, 16]}
-        intensity={dustStormActive ? 0.85 : 1.7}
-        color="#fff4e5"
+        intensity={dustStormActive ? 1.4 : 2.35}
+        color="#ffdfb8"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-bias={-0.0004}
       />
-      <directionalLight position={[-14, 10, -14]} intensity={0.18} color="#d1d4d6" />
+      <directionalLight position={[-14, 10, -14]} intensity={0.7} color="#ffd0ad" />
 
       <Suspense fallback={null}>
-        {dtm && <HiriseDtmTerrain dtm={dtm} onTerrainClick={onTerrainClick} />}
-        <RoverModel dtm={dtm} x={roverPos.x} z={roverPos.z} yaw={roverPos.yaw} />
+        <MarsGlbGround terrainGroupRef={terrainGroupRef} onTerrainClick={onTerrainClick} />
+        <RoverModel dtm={dtm} terrainGroupRef={terrainGroupRef} x={roverPos.x} z={roverPos.z} yaw={roverPos.yaw} />
       </Suspense>
 
       <DustParticles active={dustStormActive} />
-
 
       {trailLinePoints && <Line points={trailLinePoints} color="#22c55e" lineWidth={2.0} />}
 
@@ -330,7 +414,7 @@ export const MarsEnvironment3D: React.FC<MarsEnvironment3DProps> = ({
       )}
 
       {waypoints.map((wp) => (
-        <mesh key={wp.id} position={[wp.x, sampleDtmElevation(dtm, wp.x, wp.z) + 0.55, wp.z]}>
+        <mesh key={wp.id} position={[wp.x, 0.55, wp.z]}>
           <cylinderGeometry args={[0.1, 0.1, 1.1, 12]} />
           <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.65} />
         </mesh>
@@ -344,7 +428,7 @@ export const MarsEnvironment3D: React.FC<MarsEnvironment3DProps> = ({
         return (
           <group
             key={tgt.id}
-            position={[tgt.x, sampleDtmElevation(dtm, tgt.x, tgt.z) + 0.1, tgt.z]}
+            position={[tgt.x, 0.14, tgt.z]}
             onClick={(e) => {
               e.stopPropagation();
               onSelectTarget(tgt.id);
@@ -364,6 +448,7 @@ export const MarsEnvironment3D: React.FC<MarsEnvironment3DProps> = ({
 
       <CameraController
         dtm={dtm}
+        terrainGroupRef={terrainGroupRef}
         roverPos={roverPos}
         mastPanYaw={mastPanYaw}
         cameraPreset={cameraPreset}
@@ -376,7 +461,7 @@ export const MarsEnvironment3D: React.FC<MarsEnvironment3DProps> = ({
         enableZoom
         enableRotate={cameraPreset === 'top_down' || cameraPreset === 'first_person'}
         minDistance={1.5}
-        maxDistance={1000}
+        maxDistance={65}
         maxPolarAngle={Math.PI / 2 - 0.03}
       />
     </Canvas>

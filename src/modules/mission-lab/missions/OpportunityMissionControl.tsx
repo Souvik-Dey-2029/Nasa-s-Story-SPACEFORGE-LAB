@@ -17,8 +17,6 @@ import {
   computeStepEnergyDeltaPct,
   DEFAULT_REDESIGN,
   loadAttempts,
-  PLAYABLE_SPAN_M,
-  PLAYABLE_DEPTH_M,
   sampleDtmElevation,
   sampleDtmSlope,
   saveAttempt,
@@ -98,6 +96,8 @@ export const OpportunityMissionControl: React.FC<OpportunityMissionControlProps>
   const [mastPanYaw, setMastPanYaw] = useState(0);
   const [driveInput, setDriveInput] = useState({ throttle: 0, steer: 0 });
   const [speedMs, setSpeedMs] = useState(0);
+  const velocityRef = useRef(0);
+  const steerVelRef = useRef(0);
   const [wheelStatus, setWheelStatus] = useState<WheelHealthStatus>('NOMINAL');
   const [batterySoc, setBatterySoc] = useState<number>(initialBatterySoc);
   const [distanceM, setDistanceM] = useState<number>(0);
@@ -235,13 +235,29 @@ export const OpportunityMissionControl: React.FC<OpportunityMissionControlProps>
     }, 1000);
 
     const simTimer = window.setInterval(() => {
-      const dt = 0.1;
+      const dt = 0.05;
       const isExecutingPlan = mode === 'planning' && queueStatus === 'Executing' && waypoints.length > 0;
       const isManualDriving = mode === 'manual' && (driveInput.throttle !== 0 || driveInput.steer !== 0);
-      const isMoving = isExecutingPlan || isManualDriving;
+
+      const slopeSpeedFactor = Math.max(0.55, 1 - slopeDeg / 45);
+      const maxSpeed = 7.5 * params.maxDrivePowerScale * slopeSpeedFactor;
+      const targetVel = isExecutingPlan ? maxSpeed : driveInput.throttle * maxSpeed;
+      const accelRate = driveInput.throttle === 0 && !isExecutingPlan ? 9.5 : 8.0;
+      velocityRef.current += (targetVel - velocityRef.current) * Math.min(1, accelRate * dt);
+      if (Math.abs(velocityRef.current) < 0.03 && targetVel === 0) velocityRef.current = 0;
+
+      const targetSteer = mode === 'manual' ? driveInput.steer * 2.2 : 0;
+      steerVelRef.current += (targetSteer - steerVelRef.current) * Math.min(1, 10.0 * dt);
+      if (Math.abs(steerVelRef.current) < 0.02 && targetSteer === 0) steerVelRef.current = 0;
+
+      const isMoving =
+        isExecutingPlan ||
+        isManualDriving ||
+        Math.abs(velocityRef.current) > 0.04 ||
+        Math.abs(steerVelRef.current) > 0.03;
 
       const deltaBatt = computeStepEnergyDeltaPct({
-        speedMs: isMoving ? 2.5 : 0,
+        speedMs: Math.abs(velocityRef.current),
         slopeDeg,
         solarIrradiance: params.solarIrradiance,
         drivePowerScale: params.maxDrivePowerScale,
@@ -261,7 +277,7 @@ export const OpportunityMissionControl: React.FC<OpportunityMissionControlProps>
       });
 
       if (!isMoving) {
-        setSpeedMs((s) => (Math.abs(s) < 0.1 ? 0 : Number((s * 0.7).toFixed(2))));
+        setSpeedMs(0);
         setWheelStatus(slopeDeg > 18 ? 'LOAD_HIGH' : 'NOMINAL');
         return;
       }
@@ -269,8 +285,6 @@ export const OpportunityMissionControl: React.FC<OpportunityMissionControlProps>
       setRoverPos((prev) => {
         let nextYaw = prev.yaw;
         let step = 0;
-        const slopeSpeedFactor = Math.max(0.45, 1 - slopeDeg / 40);
-        const targetSpeed = 3.0 * params.maxDrivePowerScale * slopeSpeedFactor;
 
         if (isExecutingPlan && waypoints[0]) {
           const wp = waypoints[0];
@@ -286,23 +300,27 @@ export const OpportunityMissionControl: React.FC<OpportunityMissionControlProps>
               }
               return rest;
             });
+            velocityRef.current = 0;
             setSpeedMs(0);
             return prev;
           }
-          nextYaw = Math.atan2(dx, dz);
-          step = targetSpeed * dt;
+          const desiredYaw = Math.atan2(dx, dz);
+          let diff = ((desiredYaw - prev.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+          if (diff < -Math.PI) diff += Math.PI * 2;
+          nextYaw = prev.yaw + diff * Math.min(1, 3.5 * dt);
+          step = velocityRef.current * dt;
         } else {
-          nextYaw = prev.yaw + driveInput.steer * 1.75 * dt;
-          step = driveInput.throttle * targetSpeed * dt;
+          nextYaw = prev.yaw + steerVelRef.current * dt;
+          step = velocityRef.current * dt;
         }
 
-        const boundX = (dtm?.terrainWidthM ?? dtm?.spanMeters ?? PLAYABLE_SPAN_M) / 2 - 4;
-        const boundZ = (dtm?.terrainDepthM ?? dtm?.spanMeters ?? PLAYABLE_DEPTH_M) / 2 - 4;
-        const nx = Math.max(-boundX, Math.min(boundX, prev.x + Math.sin(nextYaw) * step));
-        const nz = Math.max(-boundZ, Math.min(boundZ, prev.z + Math.cos(nextYaw) * step));
+        const bound = 28;
+        const nx = Math.max(-bound, Math.min(bound, prev.x + Math.sin(nextYaw) * step));
+        const nz = Math.max(-bound, Math.min(bound, prev.z + Math.cos(nextYaw) * step));
 
         const hitBoulder = TERRAIN_OBSTACLES.some((o) => Math.hypot(nx - o.x, nz - o.z) < o.radius + 0.7);
         if (hitBoulder) {
+          velocityRef.current = 0;
           setSpeedMs(0);
           setWheelStatus('HALTED');
           if (isExecutingPlan) setQueueStatus('Interrupted');
@@ -320,12 +338,12 @@ export const OpportunityMissionControl: React.FC<OpportunityMissionControlProps>
           setWheelStatus(slopeDeg > 18 ? 'LOAD_HIGH' : 'NOMINAL');
         }
 
-        setSpeedMs(Number((step / dt).toFixed(2)));
-        if (step !== 0) {
+        setSpeedMs(Number(Math.abs(velocityRef.current).toFixed(2)));
+        if (Math.abs(step) > 0.001) {
           setDistanceM((d) => Number((d + Math.abs(step)).toFixed(1)));
           setTrailPoints((pts) => {
             const last = pts[pts.length - 1];
-            if (!last || Math.hypot(nx - last[0], nz - last[1]) >= 1.2) {
+            if (!last || Math.hypot(nx - last[0], nz - last[1]) >= 1.0) {
               return [...pts, [nx, nz] as [number, number]].slice(-200);
             }
             return pts;
@@ -333,7 +351,7 @@ export const OpportunityMissionControl: React.FC<OpportunityMissionControlProps>
         }
         return { x: nx, z: nz, yaw: nextYaw };
       });
-    }, 100);
+    }, 50);
 
     return () => {
       window.clearInterval(secTimer);
