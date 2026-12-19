@@ -100,6 +100,27 @@ export default function HomeScreen() {
           </Pressable>
         )}
       />
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Featured Missions</Text>
+        <Pressable onPress={() => router.push('/mission-lab')} accessibilityRole="button">
+          <Text style={styles.linkText}>Play →</Text>
+        </Pressable>
+      </View>
+
+      <Pressable
+        style={({ pressed }) => [styles.missionBanner, pressed && styles.pressed]}
+        onPress={() => router.push('/mission-lab')}
+        accessibilityRole="button"
+      >
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text style={styles.missionBannerTitle}>Opportunity: Meridiani Planum</Text>
+          <Text style={styles.missionBannerSub}>
+            30-min 3D Mars rover expedition · 6 progressive stages
+          </Text>
+        </View>
+        <Text style={styles.missionBannerCta}>START</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -110,8 +131,8 @@ const styles = StyleSheet.create({
     backgroundColor: SpaceforgeTheme.colors.canvas,
   },
   content: {
-    paddingBottom: 28,
-    gap: 16,
+    paddingBottom: 16,
+    gap: 12,
   },
   quickRow: {
     paddingHorizontal: SpaceforgeTheme.spacing.lg,
@@ -168,5 +189,35 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.88,
+  },
+  missionBanner: {
+    marginHorizontal: SpaceforgeTheme.spacing.lg,
+    backgroundColor: SpaceforgeTheme.colors.surface,
+    borderRadius: SpaceforgeTheme.radii.card,
+    borderWidth: 1,
+    borderColor: SpaceforgeTheme.colors.border,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  missionBannerTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: SpaceforgeTheme.colors.textPrimary,
+  },
+  missionBannerSub: {
+    fontSize: 12,
+    color: SpaceforgeTheme.colors.textSecondary,
+  },
+  missionBannerCta: {
+    backgroundColor: SpaceforgeTheme.colors.primaryOrange,
+    color: SpaceforgeTheme.colors.white,
+    fontSize: 12,
+    fontWeight: '700',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    overflow: 'hidden',
   },
 });

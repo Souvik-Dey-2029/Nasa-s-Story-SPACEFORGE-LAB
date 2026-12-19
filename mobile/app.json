@@ -4,10 +4,15 @@
     "slug": "spaceforge-mobile",
     "version": "0.1.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "light",
     "scheme": "spaceforge",
     "android": {
-      "package": "com.spaceforge.lab"
+      "package": "com.spaceforge.lab",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#F7F3EC"
+      }
     },
     "plugins": [
       "expo-router",
