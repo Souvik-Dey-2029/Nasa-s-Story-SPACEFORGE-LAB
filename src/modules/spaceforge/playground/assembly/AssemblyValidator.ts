@@ -13,7 +13,7 @@ export interface AssemblyEngineeringMetrics {
 export function validateAssembly(config: SpacecraftAssemblyConfig): AssemblyEngineeringMetrics {
   const warnings: string[] = [];
 
-  if (config.spacecraftId === 'opportunity') {
+  if (config.spacecraftId === 'opportunity' || config.spacecraftId === 'spirit') {
     const d = config.data;
     const wheelMass = d.wheelCount * (2.4 + (d.wheelRadiusM - 0.125) * 18 + (d.wheelWidthM - 0.12) * 12);
     const solarMass = d.solarAreaM2 * 6.8;
@@ -29,6 +29,9 @@ export function validateAssembly(config: SpacecraftAssemblyConfig): AssemblyEngi
     }
     if (availablePowerW < powerDemandW) {
       warnings.push(`Peak demand (${powerDemandW} W) exceeds solar generation (${availablePowerW} W).`);
+    }
+    if (config.spacecraftId === 'spirit' && 'disabledWheelIndex' in d && d.disabledWheelIndex !== null) {
+      warnings.push(`Wheel ${d.disabledWheelIndex + 1} actuator disabled; asymmetric drag active.`);
     }
 
     return {
@@ -70,7 +73,7 @@ export function validateAssembly(config: SpacecraftAssemblyConfig): AssemblyEngi
     };
   }
 
-  if (config.spacecraftId === 'apollo-lm') {
+  if (config.spacecraftId === 'lunar-module') {
     const d = config.data;
     const dryMass =
       (d.descentStageInstalled ? 2150 : 0) +
@@ -97,25 +100,110 @@ export function validateAssembly(config: SpacecraftAssemblyConfig): AssemblyEngi
     };
   }
 
-  // ISS
+  if (config.spacecraftId === 'iss') {
+    const d = config.data;
+    const totalMassKg =
+      120000 +
+      d.trussSegments * 14000 +
+      d.solarWingPairs * 11000 +
+      d.radiatorPanels * 3200 +
+      d.habModules * 19500;
+    const availablePowerW = Math.round(d.solarWingPairs * d.solarWingSpanM * 850);
+    const powerDemandW = Math.round(28000 + d.habModules * 12000 + (d.commsArrayType === 'laser-optical' ? 4500 : 2200));
+    if (d.radiatorPanels < 4 && d.habModules >= 3) {
+      warnings.push('Thermal rejection marginal: fewer than 4 radiator panels for 3+ hab modules.');
+    }
+    return {
+      componentCount: d.trussSegments + d.solarWingPairs * 2 + d.radiatorPanels + d.habModules,
+      totalMassKg,
+      powerDemandW,
+      availablePowerW,
+      payloadCapacityKg: 25000,
+      valid: warnings.length === 0,
+      warnings,
+    };
+  }
+
+  if (config.spacecraftId === 'voyager') {
+    const d = config.data;
+    const availablePowerW = Math.round(470 * Math.pow(2, -d.missionYears / 87.7) * Math.pow(0.992, d.missionYears));
+    const powerDemandW = Math.round(145 + d.activeInstruments * 18);
+    if (powerDemandW > availablePowerW) {
+      warnings.push(`RTG output (${availablePowerW} W) below instrument + bus demand (${powerDemandW} W).`);
+    }
+    return {
+      componentCount: 3 + 1 + d.activeInstruments,
+      totalMassKg: 721.9,
+      powerDemandW,
+      availablePowerW,
+      payloadCapacityKg: 105,
+      valid: warnings.length === 0,
+      warnings,
+    };
+  }
+
+  if (config.spacecraftId === 'kepler') {
+    const d = config.data;
+    const activeWheels = d.reactionWheelsTotal - d.failedWheelCount;
+    if (activeWheels < 3) {
+      warnings.push(`Only ${activeWheels} reaction wheels active; 3-axis precision pointing lost.`);
+    }
+    return {
+      componentCount: activeWheels + 3,
+      totalMassKg: 1039,
+      powerDemandW: 780,
+      availablePowerW: 1100,
+      payloadCapacityKg: 478,
+      valid: warnings.length === 0,
+      warnings,
+    };
+  }
+
+  if (config.spacecraftId === 'aqua') {
+    const d = config.data;
+    const availablePowerW = Math.round(d.solarArrayAreaM2 * 255);
+    const powerDemandW = Math.round(1150 + d.activeInstruments * 240);
+    if (powerDemandW > availablePowerW) {
+      warnings.push(`Instrument load (${powerDemandW} W) exceeds solar array (${availablePowerW} W).`);
+    }
+    return {
+      componentCount: 2 + d.activeInstruments,
+      totalMassKg: 2934,
+      powerDemandW,
+      availablePowerW,
+      payloadCapacityKg: 1080,
+      valid: warnings.length === 0,
+      warnings,
+    };
+  }
+
+  if (config.spacecraftId === 'apollo-soyuz') {
+    const d = config.data;
+    if (d.lateralOffsetM > 0.3 || d.angularMisalignmentDeg > 7) {
+      warnings.push('Docking alignment outside APDS capture envelope.');
+    }
+    return {
+      componentCount: 3,
+      totalMassKg: 21500,
+      powerDemandW: 2100,
+      availablePowerW: 3200,
+      payloadCapacityKg: 500,
+      valid: warnings.length === 0,
+      warnings,
+    };
+  }
+
+  // dsn-70m-dish
   const d = config.data;
-  const totalMassKg =
-    120000 +
-    d.trussSegments * 14000 +
-    d.solarWingPairs * 11000 +
-    d.radiatorPanels * 3200 +
-    d.habModules * 19500;
-  const availablePowerW = Math.round(d.solarWingPairs * d.solarWingSpanM * 850);
-  const powerDemandW = Math.round(28000 + d.habModules * 12000 + (d.commsArrayType === 'laser-optical' ? 4500 : 2200));
-  if (d.radiatorPanels < 4 && d.habModules >= 3) {
-    warnings.push('Thermal rejection marginal: fewer than 4 radiator panels for 3+ hab modules.');
+  if (d.elevationDeg < 6) {
+    warnings.push('Elevation below 6° horizon mask; atmospheric attenuation high.');
   }
   return {
-    componentCount: d.trussSegments + d.solarWingPairs * 2 + d.radiatorPanels + d.habModules,
-    totalMassKg,
-    powerDemandW,
-    availablePowerW,
-    payloadCapacityKg: 25000,
+    componentCount: 4,
+    totalMassKg: 2900000,
+    powerDemandW: d.txPowerKW * 1000 + 45000,
+    availablePowerW: 500000,
+    payloadCapacityKg: 0,
     valid: warnings.length === 0,
     warnings,
   };

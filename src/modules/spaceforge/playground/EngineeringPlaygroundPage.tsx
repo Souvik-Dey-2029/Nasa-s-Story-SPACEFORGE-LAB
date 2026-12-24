@@ -240,7 +240,7 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
     });
   }, [assemblyConfig, assemblyMetrics, mobilitySlopeDeg, mobilityCrr]);
   const landingTest = useMemo(() => {
-    if (assemblyConfig.spacecraftId !== 'apollo-lm') return null;
+    if (assemblyConfig.spacecraftId !== 'lunar-module') return null;
     return runApolloLandingTest(assemblyConfig.data, assemblyMetrics);
   }, [assemblyConfig, assemblyMetrics]);
 
@@ -1284,7 +1284,7 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
               )}
 
               {/* Apollo LM Controls */}
-              {assemblyConfig.spacecraftId === 'apollo-lm' && (
+              {assemblyConfig.spacecraftId === 'lunar-module' && (
                 <div style={{ display: 'grid', gap: '0.5rem' }}>
                   <div style={{ display: 'flex', gap: '0.4rem' }}>
                     {([4, 6] as const).map((lc) => (
@@ -1293,7 +1293,7 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                         type="button"
                         onClick={() =>
                           setAssemblyConfig((p) =>
-                            p.spacecraftId === 'apollo-lm' ? { ...p, data: { ...p.data, legCount: lc } } : p
+                            p.spacecraftId === 'lunar-module' ? { ...p, data: { ...p.data, legCount: lc } } : p
                           )
                         }
                         style={{
@@ -1321,7 +1321,7 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                       unit="m"
                       onChange={(v) =>
                         setAssemblyConfig((p) =>
-                          p.spacecraftId === 'apollo-lm' ? { ...p, data: { ...p.data, footpadDiameterM: v } } : p
+                          p.spacecraftId === 'lunar-module' ? { ...p, data: { ...p.data, footpadDiameterM: v } } : p
                         )
                       }
                     />
@@ -1334,7 +1334,7 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                       unit="kg"
                       onChange={(v) =>
                         setAssemblyConfig((p) =>
-                          p.spacecraftId === 'apollo-lm' ? { ...p, data: { ...p.data, propellantMassKg: v } } : p
+                          p.spacecraftId === 'lunar-module' ? { ...p, data: { ...p.data, propellantMassKg: v } } : p
                         )
                       }
                     />

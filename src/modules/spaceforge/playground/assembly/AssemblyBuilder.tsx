@@ -10,10 +10,13 @@ import type {
 } from './ComponentLibrary';
 import { getOpportunityWheelMounts } from './AssemblyTransforms';
 
+import type { ExperimentVisualState } from '../experiments/ExperimentTypes';
+
 interface AssemblyBuilderProps {
   config: SpacecraftAssemblyConfig;
   selectedSubsystem: AssemblySubsystem | null;
   onSelectSubsystem: (sub: AssemblySubsystem) => void;
+  visualState?: ExperimentVisualState;
 }
 
 const HL_COLOR = '#C76A3B';
@@ -26,13 +29,22 @@ export const AssemblyBuilder: React.FC<AssemblyBuilderProps> = ({
   config,
   selectedSubsystem,
   onSelectSubsystem,
+  visualState,
 }) => {
-  if (config.spacecraftId === 'opportunity') {
+  if (config.spacecraftId === 'opportunity' || config.spacecraftId === 'spirit') {
+    const disabledWheels =
+      visualState?.disabledWheels ??
+      (config.spacecraftId === 'spirit' && config.data.disabledWheelIndex !== null
+        ? [config.data.disabledWheelIndex]
+        : []);
     return (
       <OpportunityAssembly3D
         data={config.data}
         selected={selectedSubsystem}
         onSelect={onSelectSubsystem}
+        disabledWheels={disabledWheels}
+        dustOpacity={visualState?.dustOpacity ?? 0}
+        tiltDeg={visualState?.attitudeOffsetDeg?.[0] ?? (config.spacecraftId === 'spirit' ? config.data.winterTiltDeg : 0)}
       />
     );
   }
@@ -45,7 +57,7 @@ export const AssemblyBuilder: React.FC<AssemblyBuilderProps> = ({
       />
     );
   }
-  if (config.spacecraftId === 'apollo-lm') {
+  if (config.spacecraftId === 'lunar-module') {
     return (
       <ApolloLMAssembly3D
         data={config.data}
@@ -54,13 +66,16 @@ export const AssemblyBuilder: React.FC<AssemblyBuilderProps> = ({
       />
     );
   }
-  return (
-    <ISSAssembly3D
-      data={config.data}
-      selected={selectedSubsystem}
-      onSelect={onSelectSubsystem}
-    />
-  );
+  if (config.spacecraftId === 'iss') {
+    return (
+      <ISSAssembly3D
+        data={config.data}
+        selected={selectedSubsystem}
+        onSelect={onSelectSubsystem}
+      />
+    );
+  }
+  return null;
 };
 
 /* ============================================================================
@@ -70,14 +85,18 @@ const OpportunityAssembly3D: React.FC<{
   data: OpportunityAssemblyConfig;
   selected: AssemblySubsystem | null;
   onSelect: (s: AssemblySubsystem) => void;
-}> = ({ data, selected, onSelect }) => {
+  disabledWheels?: number[];
+  dustOpacity?: number;
+  tiltDeg?: number;
+}> = ({ data, selected, onSelect, disabledWheels: _disabledWheels = [], dustOpacity: _dustOpacity = 0, tiltDeg = 0 }) => {
   const wheelMounts = getOpportunityWheelMounts(data);
   const deckY = data.wheelRadiusM * 2 + 0.16;
   const wingWidth = Math.max(0.55, data.solarAreaM2 * 0.42);
   const deployRad = (data.solarDeployDeg * Math.PI) / 180;
+  const tiltRad = (tiltDeg * Math.PI) / 180;
 
   return (
-    <group>
+    <group rotation={[tiltRad, 0, 0]}>
       {/* Warm Electronics Box (Chassis) */}
       <mesh
         position={[0, deckY, 0]}
