@@ -18,6 +18,17 @@
       "expo-router",
       "expo-sqlite",
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9a4a20ac-426d-4e23-890d-12737e15afbe"
+      }
+    },
+    "owner": "the1vibe"
   }
 }

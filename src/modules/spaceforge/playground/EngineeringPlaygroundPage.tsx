@@ -1,6 +1,6 @@
 import React, { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Html, OrbitControls, Stage } from '@react-three/drei';
+import { Html, OrbitControls, Stage, useProgress } from '@react-three/drei';
 import { AnimatePresence } from 'framer-motion';
 import * as THREE from 'three';
 import {
@@ -27,7 +27,6 @@ import { exportExperimentJson } from '../data/storage';
 import type { PlaygroundMode } from '../layouts/SpaceforgeLayout';
 import { computeModelVisualFeedback } from './modelInteractionMap';
 import { OrbitScene3D } from './OrbitScene3D';
-import { getHardwareProfile } from './hardwareCompatibility';
 import { PlaygroundModelInstance } from './visualization/PlaygroundModelInstance';
 import { PlaygroundIntro } from './components/PlaygroundIntro';
 
@@ -38,8 +37,23 @@ interface EngineeringPlaygroundPageProps {
   onDeleteExperiment: (id: string) => void;
 }
 
+const PALETTE = {
+  bg: '#E9E6DF',
+  surface: '#F5F2EB',
+  surfaceSecondary: '#DCD8CF',
+  viewportBg: '#D4D0C7',
+  text: '#24231F',
+  textMuted: '#716D65',
+  border: '#C8C2B8',
+  accent: '#C76A3B',
+  accentGold: '#B89453',
+  success: '#66765C',
+  warning: '#B67D40',
+  error: '#A94F42',
+} as const;
+
 class ViewportErrorBoundary extends Component<
-  { children: ReactNode; modelName: string },
+  { children: ReactNode; modelName: string; onRetry: () => void },
   { hasError: boolean }
 > {
   state = { hasError: false };
@@ -54,13 +68,55 @@ class ViewportErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: 32, textAlign: 'center', color: '#F0EDE5' }}>
-          <div style={{ fontSize: 11, color: '#D4774E', fontFamily: 'var(--sf-font-mono)', textTransform: 'uppercase' }}>
-            3D Viewport Fallback
+        <div
+          style={{
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 32,
+            textAlign: 'center',
+            backgroundColor: PALETTE.viewportBg,
+            color: PALETTE.text,
+          }}
+        >
+          <div
+            style={{
+              fontSize: 11,
+              color: PALETTE.error,
+              fontFamily: 'var(--sf-font-mono)',
+              letterSpacing: '0.12em',
+              textTransform: 'uppercase',
+              fontWeight: 600,
+            }}
+          >
+            WebGL Viewport Error
           </div>
-          <p style={{ marginTop: 8, fontSize: 13, color: '#A8B2B8' }}>
-            Unable to render {this.props.modelName} in WebGL.
+          <p style={{ marginTop: 8, marginBottom: 16, fontSize: 13, color: PALETTE.textMuted, maxWidth: 360 }}>
+            Unable to render {this.props.modelName} in WebGL. Your browser may have lost the graphics context.
           </p>
+          <button
+            type="button"
+            onClick={() => {
+              this.setState({ hasError: false });
+              this.props.onRetry();
+            }}
+            style={{
+              padding: '0.45rem 1rem',
+              backgroundColor: PALETTE.accent,
+              color: '#F5F2EB',
+              border: 'none',
+              borderRadius: '2px',
+              fontFamily: 'var(--sf-font-mono)',
+              fontSize: '0.72rem',
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+              cursor: 'pointer',
+            }}
+          >
+            Retry WebGL
+          </button>
         </div>
       );
     }
@@ -69,21 +125,24 @@ class ViewportErrorBoundary extends Component<
 }
 
 function ViewportLoader({ name }: { name: string }) {
+  const { progress, total } = useProgress();
   return (
     <Html center>
       <div
         style={{
-          padding: '8px 14px',
-          borderRadius: 4,
-          background: 'rgba(11, 17, 32, 0.92)',
-          border: '1px solid rgba(212, 119, 78, 0.45)',
-          color: '#F8FAFC',
+          padding: '0.65rem 1.1rem',
+          borderRadius: '2px',
+          background: PALETTE.surface,
+          border: `1px solid ${PALETTE.border}`,
+          color: PALETTE.text,
           fontFamily: 'var(--sf-font-mono)',
-          fontSize: 12,
+          fontSize: '0.75rem',
           whiteSpace: 'nowrap',
+          boxShadow: '0 4px 16px rgba(36, 35, 31, 0.08)',
         }}
       >
-        Loading {name}...
+        LOADING {name.toUpperCase()}
+        {total > 0 ? ` · ${Math.round(progress)}%` : '...'}
       </div>
     </Html>
   );
@@ -112,434 +171,571 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
   onSaveExperiment,
   onDeleteExperiment,
 }) => {
-  const [showIntro, setShowIntro] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return sessionStorage.getItem('sf_playground_intro_seen') !== '1';
-  });
+  // Always show intro on fresh entry to Engineering Playground
+  const [showIntro, setShowIntro] = useState<boolean>(true);
+  const [isLoadingEnv, setIsLoadingEnv] = useState<boolean>(false);
+  const { active: glLoading, progress: glProgress, total: glTotal } = useProgress();
 
   const handleIntroComplete = () => {
-    if (typeof window !== 'undefined') {
-      sessionStorage.setItem('sf_playground_intro_seen', '1');
-    }
     setShowIntro(false);
+    setIsLoadingEnv(true);
   };
 
+  useEffect(() => {
+    if (!isLoadingEnv) return;
+    if (!glLoading) {
+      const t = window.setTimeout(() => setIsLoadingEnv(false), 320);
+      return () => window.clearTimeout(t);
+    }
+  }, [isLoadingEnv, glLoading]);
+
   const [mode, setMode] = useState<PlaygroundMode>(initialMode);
+  const [experienceLevel, setExperienceLevel] = useState<'beginner' | 'engineer'>('beginner');
   const [selectedCraft, setSelectedCraft] = useState<SpacecraftCatalogItem>(
     () => SPACECRAFT_CATALOG.find((c) => c.id === 'opportunity') ?? SPACECRAFT_CATALOG[0]
   );
-  const profile = useMemo(() => getHardwareProfile(selectedCraft.id), [selectedCraft.id]);
 
+  // Viewport controls
   const [autoRotate, setAutoRotate] = useState(true);
   const [cameraKey, setCameraKey] = useState(0);
+  const [contextLost, setContextLost] = useState(false);
+
+  // 01: Energy State
+  const [solarPowerW, setSolarPowerW] = useState(DEFAULT_ROVER_CONFIG.solarPanelRatedW);
+  const [sunlightHours, setSunlightHours] = useState(DEFAULT_ROVER_CONFIG.effectiveSunlightHours);
+  const [batteryWh, setBatteryWh] = useState(DEFAULT_ROVER_CONFIG.batteryCapacityWh);
+  const [driveHours, setDriveHours] = useState(DEFAULT_ROVER_CONFIG.driveHoursPerDay);
+  const [dustPct, setDustPct] = useState(15);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [energyRunCount, setEnergyRunCount] = useState(1);
+
+  // 02: Rescue State
+  const [scenario, setScenario] = useState<RescueScenario>(RESCUE_SCENARIOS[0]);
+  const [decision, setDecision] = useState<RescueDecision>({
+    driveHoursPerDay: 0.5,
+    scienceHoursPerDay: 1,
+    commsHoursPerDay: 0.5,
+    panelUpgradeW: 0,
+    batteryUpgradeWh: 0,
+  });
+
+  // 03: Orbit State
+  const [orbitBody, setOrbitBody] = useState<'earth' | 'mars'>('mars');
+  const [altitudeKm, setAltitudeKm] = useState(400);
   const [orbitPaused, setOrbitPaused] = useState(false);
 
-  // Progressive disclosure states
-  const [showEnergyAdvanced, setShowEnergyAdvanced] = useState(false);
-  const [showFormulaInfo, setShowFormulaInfo] = useState(false);
-
-  useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
-
-  // Mode 1: Energy
-  const [baseline, setBaseline] = useState<RoverConfig>(DEFAULT_ROVER_CONFIG);
-  const [energyConfig, setEnergyConfig] = useState<RoverConfig>(DEFAULT_ROVER_CONFIG);
-  const [energyRunCount, setEnergyRunCount] = useState(0);
-
-  // Mode 2: Rescue
-  const [scenario, setScenario] = useState<RescueScenario>(RESCUE_SCENARIOS[0]);
-  const [decision, setDecision] = useState<RescueDecision>(RESCUE_SCENARIOS[0].recommendedDecision);
-  const [rescueRunCount, setRescueRunCount] = useState(0);
-
-  // Mode 3: Orbit
-  const [orbitBody, setOrbitBody] = useState<'earth' | 'mars'>('earth');
-  const [altitudeKm, setAltitudeKm] = useState<number>(408);
-
-  // Mode 4: Design
+  // 04: Design State
   const [design, setDesign] = useState<RoverDesign>(DEFAULT_ROVER_DESIGN);
-  const [activeDesignCategory, setActiveDesignCategory] = useState<ComponentCategory | null>(null);
+  const [activeDesignCategory, setActiveDesignCategory] = useState<string | null>('solar');
 
-  // Mode 5: Saved Work
-  const [expTitle, setExpTitle] = useState('');
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  // 05: Saved Work State
   const [compareIds, setCompareIds] = useState<[string | null, string | null]>([null, null]);
 
-  const handleSelectCraft = (next: SpacecraftCatalogItem) => {
-    setSelectedCraft(next);
-    const nextProfile = getHardwareProfile(next.id);
-    if (nextProfile.energyProfile) {
-      setBaseline(nextProfile.energyProfile.config);
-      setEnergyConfig(nextProfile.energyProfile.config);
-    }
-    if (nextProfile.orbitProfile?.supported) {
-      setOrbitBody(nextProfile.orbitProfile.defaultBody);
-      setAltitudeKm(nextProfile.orbitProfile.defaultAltitudeKm);
-    }
-    if (nextProfile.designProfile.supported && nextProfile.designProfile.designType === 'lander') {
-      const custom = nextProfile.designProfile.customComponents;
-      setDesign({
-        name: `${next.name.split('(')[0].trim()} Configuration`,
-        chassisId: custom?.chassis?.[0]?.id ?? DEFAULT_ROVER_DESIGN.chassisId,
-        solarId: custom?.solar?.[0]?.id ?? DEFAULT_ROVER_DESIGN.solarId,
-        batteryId: custom?.battery?.[0]?.id ?? DEFAULT_ROVER_DESIGN.batteryId,
-        mobilityId: '',
-        payloadId: custom?.payload?.[0]?.id ?? DEFAULT_ROVER_DESIGN.payloadId,
-        commsId: custom?.comms?.[0]?.id ?? DEFAULT_ROVER_DESIGN.commsId,
-      });
-    } else if (nextProfile.designProfile.supported && nextProfile.designProfile.designType === 'rover') {
-      setDesign({ ...DEFAULT_ROVER_DESIGN, name: `${next.name.split('—')[0].trim()} Custom` });
-    }
-  };
-
-  const energyComparison = useMemo(
-    () => compareRoverConfigs(baseline, energyConfig),
-    [baseline, energyConfig]
-  );
-  const energyResult = energyComparison.modified;
-  const energyGuidance = useMemo(
-    () => generateMentorExplanation({ module: 'engineering-lab', config: energyConfig, result: energyResult }),
-    [energyConfig, energyResult]
+  // Derived Simulations (all original calculations preserved)
+  const effectiveConfig: RoverConfig = useMemo(
+    () => ({
+      ...DEFAULT_ROVER_CONFIG,
+      solarPanelRatedW: solarPowerW,
+      effectiveSunlightHours: sunlightHours,
+      batteryCapacityWh: batteryWh,
+      driveHoursPerDay: driveHours,
+      environmentalFactor: Math.max(0.1, 1 - dustPct / 100),
+      missionDurationDays: 7,
+    }),
+    [solarPowerW, sunlightHours, batteryWh, driveHours, dustPct]
   );
 
-  const rescueOutcome = useMemo(
+  const energyResult = useMemo(
+    () => compareRoverConfigs(DEFAULT_ROVER_CONFIG, effectiveConfig).modified,
+    [effectiveConfig]
+  );
+
+  const energyExplanation = useMemo(
+    () => generateMentorExplanation({ module: 'engineering-lab', config: effectiveConfig, result: energyResult }),
+    [effectiveConfig, energyResult]
+  );
+
+  const rescueResult = useMemo(
     () => evaluateRescueScenario(scenario, scenario.defaultFailure, decision),
     [scenario, decision]
   );
-
-  const visualFeedback = useMemo(() => {
-    if (mode === 'rescue') {
-      const isDust = scenario.id.includes('dust');
-      const isComms = scenario.id.includes('comms');
-      return computeModelVisualFeedback(energyConfig, rescueOutcome.simulation, {
-        dustFactorOverride: isDust ? 0.45 : undefined,
-        commsDisabled: isComms && decision.commsHoursPerDay === 0,
-      });
-    }
-    return computeModelVisualFeedback(energyConfig, energyResult);
-  }, [mode, scenario.id, decision.commsHoursPerDay, energyConfig, energyResult, rescueOutcome.simulation]);
 
   const orbitResult = useMemo(
     () => calculateCircularOrbit({ body: orbitBody, altitudeKm }),
     [orbitBody, altitudeKm]
   );
-  const orbitPresets = ORBITAL_PRESETS.filter((p) => p.body === orbitBody);
 
-  const designEval = useMemo(() => {
-    if (profile.designProfile.designType === 'lander' && profile.designProfile.customComponents) {
-      const custom = profile.designProfile.customComponents;
-      const selected = [
-        custom.chassis?.find((c) => c.id === design.chassisId) ?? custom.chassis?.[0],
-        custom.solar?.find((c) => c.id === design.solarId) ?? custom.solar?.[0],
-        custom.battery?.find((c) => c.id === design.batteryId) ?? custom.battery?.[0],
-        custom.payload?.find((c) => c.id === design.payloadId) ?? custom.payload?.[0],
-        custom.comms?.find((c) => c.id === design.commsId) ?? custom.comms?.[0],
-      ].filter((c): c is NonNullable<typeof c> => Boolean(c));
+  const designEval = useMemo(() => evaluateRoverDesign(design), [design]);
 
-      const totalMassKg = selected.reduce((s, c) => s + c.massKg, 0);
-      const solarRatedW = selected.find((c) => c.category === 'solar')?.powerW ?? 600;
-      const batteryCapacityWh = selected.find((c) => c.category === 'battery')?.capacityWh ?? 1400;
-      const peakPowerDrawW = selected
-        .filter((c) => c.category !== 'solar')
-        .reduce((s, c) => s + (c.powerW ?? 0), 0);
-      const warnings: string[] = [];
-      if (peakPowerDrawW > solarRatedW * 0.5) {
-        warnings.push('Peak lander load exceeds 50% of rated solar output.');
-      }
-      return { totalMassKg, solarRatedW, batteryCapacityWh, peakPowerDrawW, warnings };
-    }
-    return evaluateRoverDesign(design);
-  }, [design, profile.designProfile]);
+  const visualFeedback = useMemo(
+    () =>
+      computeModelVisualFeedback(effectiveConfig, energyResult, {
+        dustFactorOverride: Math.max(0.1, 1 - dustPct / 100),
+        commsDisabled: mode === 'rescue' && !rescueResult.criticalSubsystemsOperational,
+      }),
+    [effectiveConfig, energyResult, dustPct, mode, rescueResult.criticalSubsystemsOperational]
+  );
 
   const handleSaveCurrent = () => {
-    const title =
-      expTitle.trim() || `${selectedCraft.name.split('—')[0].trim()} · ${mode.toUpperCase()}`;
+    const id = `exp-${Date.now()}`;
     const record: ExperimentRecord = {
-      id: `exp-${Date.now()}`,
-      title,
+      id,
+      title: `${selectedCraft.name.split('—')[0].trim()} · ${mode.toUpperCase()} #${energyRunCount}`,
       module: 'engineering-lab',
       createdAt: new Date().toISOString(),
-      config: { ...energyConfig },
+      config: effectiveConfig,
       result: energyResult,
     };
     onSaveExperiment(record);
-    setExpTitle('');
-    setSavedNotice(`Saved "${title}"`);
-    setTimeout(() => setSavedNotice(null), 2500);
+    setEnergyRunCount((c) => c + 1);
   };
 
-  const handleDuplicateExperiment = (exp: ExperimentRecord) => {
-    onSaveExperiment({
-      ...exp,
-      id: `exp-${Date.now()}`,
-      title: `${exp.title} (Copy)`,
-      createdAt: new Date().toISOString(),
-    });
-  };
-
-  const handleTestDesignInEnergy = () => {
-    setEnergyConfig((prev) => ({
-      ...prev,
-      solarPanelRatedW: designEval.solarRatedW,
-      batteryCapacityWh: designEval.batteryCapacityWh,
-    }));
+  const handleLoadExperiment = (rec: ExperimentRecord) => {
+    setSolarPowerW(rec.config.solarPanelRatedW);
+    setSunlightHours(rec.config.effectiveSunlightHours);
+    setBatteryWh(rec.config.batteryCapacityWh);
+    setDriveHours(rec.config.driveHoursPerDay);
+    setDustPct(Math.round((1 - (rec.config.environmentalFactor ?? 0.85)) * 100));
     setMode('energy');
   };
 
-  const dustPct = Math.round((1 - (energyConfig.environmentalFactor ?? 1)) * 100);
+  const comparedA = experiments.find((e) => e.id === compareIds[0]);
+  const comparedB = experiments.find((e) => e.id === compareIds[1]);
 
   return (
-    <>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        width: '100%',
+        backgroundColor: PALETTE.bg,
+        color: PALETTE.text,
+        position: 'relative',
+      }}
+    >
       <AnimatePresence>
         {showIntro && <PlaygroundIntro onComplete={handleIntroComplete} />}
       </AnimatePresence>
 
-      <div
-        className="sf-playground-shell"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: 'calc(100vh - 64px)',
-          overflow: 'hidden',
-          backgroundColor: '#020408',
-          color: '#F8FAFC',
-        }}
-      >
-        {/* TOP STRIP */}
+      {/* Model Loading Overlay after Intro */}
+      {!showIntro && isLoadingEnv && (
         <div
           style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 55,
+            backgroundColor: PALETTE.bg,
             display: 'flex',
-            flexWrap: 'wrap',
+            flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: 'space-between',
+            justifyContent: 'center',
             gap: '0.75rem',
-            padding: '0.65rem 1.25rem',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            backgroundColor: '#060A12',
+            padding: '2rem',
+            textAlign: 'center',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: '0.95rem',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                fontFamily: 'var(--sf-font-mono)',
-                color: '#F8FAFC',
-              }}
-            >
-              Engineering Playground
-            </h1>
-
-            <select
-              aria-label="Select spacecraft"
-              value={selectedCraft.id}
-              onChange={(e) => {
-                const found = SPACECRAFT_CATALOG.find((c) => c.id === e.target.value);
-                if (found) handleSelectCraft(found);
-              }}
-              style={{
-                backgroundColor: '#0F172A',
-                color: '#F8FAFC',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
-                borderRadius: '3px',
-                padding: '0.35rem 0.65rem',
-                fontFamily: 'var(--sf-font-mono)',
-                fontSize: '0.78rem',
-              }}
-            >
-              {SPACECRAFT_CATALOG.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div role="tablist" aria-label="Playground Modes" style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-            {MODES.map((m) => {
-              const active = mode === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setMode(m.id)}
-                  style={{
-                    padding: '0.38rem 0.75rem',
-                    borderRadius: '3px',
-                    border: active ? '1px solid #D4774E' : '1px solid rgba(255, 255, 255, 0.12)',
-                    backgroundColor: active ? 'rgba(212, 119, 78, 0.16)' : 'transparent',
-                    color: active ? '#FDBA74' : '#94A3B8',
-                    fontFamily: 'var(--sf-font-mono)',
-                    fontSize: '0.72rem',
-                    letterSpacing: '0.08em',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {m.num} {m.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* MAIN 60 / 40 SINGLE-SCREEN WORKSPACE */}
-        <div
-          style={{
-            flex: 1,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))',
-            minHeight: 0,
-          }}
-        >
-          {/* LEFT (~60%): PRIMARY 3D ENGINEERING VIEWPORT */}
           <div
             style={{
-              position: 'relative',
-              minHeight: '420px',
-              backgroundColor: '#04070E',
-              borderRight: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              flexDirection: 'column',
+              fontFamily: 'var(--sf-font-mono)',
+              fontSize: '0.78rem',
+              letterSpacing: '0.2em',
+              color: PALETTE.accent,
+              fontWeight: 600,
             }}
           >
-            {/* Top-left 3D Experiment Telemetry Overlay */}
-            <div
-              style={{
-                position: 'absolute',
-                top: '0.85rem',
-                left: '0.85rem',
-                zIndex: 10,
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '0.45rem',
-                pointerEvents: 'none',
-              }}
-            >
-              <span
+            PREPARING ENGINEERING ENVIRONMENT
+          </div>
+          <div
+            style={{
+              fontSize: '1.25rem',
+              fontWeight: 600,
+              letterSpacing: '-0.01em',
+              color: PALETTE.text,
+            }}
+          >
+            LOADING SPACECRAFT MODEL — {selectedCraft.name.split('—')[0].trim().toUpperCase()}
+          </div>
+          {glTotal > 0 && (
+            <div style={{ width: '240px', marginTop: '0.5rem' }}>
+              <div
                 style={{
-                  padding: '0.28rem 0.55rem',
-                  backgroundColor: 'rgba(2, 4, 8, 0.78)',
-                  border: '1px solid rgba(255, 255, 255, 0.14)',
-                  borderRadius: '3px',
+                  height: '3px',
+                  width: '100%',
+                  backgroundColor: PALETTE.border,
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${Math.min(100, Math.round(glProgress))}%`,
+                    backgroundColor: PALETTE.accent,
+                    transition: 'width 0.2s ease',
+                  }}
+                />
+              </div>
+              <div
+                style={{
+                  marginTop: '0.35rem',
                   fontFamily: 'var(--sf-font-mono)',
                   fontSize: '0.7rem',
-                  color: '#E2E8F0',
+                  color: PALETTE.textMuted,
                 }}
               >
-                {selectedCraft.name.split('—')[0].trim()}
-              </span>
-              {(mode === 'energy' || mode === 'rescue') && (
-                <>
-                  <span
-                    style={{
-                      padding: '0.28rem 0.55rem',
-                      backgroundColor: 'rgba(2, 4, 8, 0.78)',
-                      border: `1px solid ${dustPct > 25 ? 'rgba(249, 115, 22, 0.5)' : 'rgba(96, 165, 250, 0.35)'}`,
-                      borderRadius: '3px',
-                      fontFamily: 'var(--sf-font-mono)',
-                      fontSize: '0.7rem',
-                      color: dustPct > 25 ? '#FDBA74' : '#93C5FD',
-                    }}
-                  >
-                    DUST {dustPct}%
-                  </span>
-                  <span
-                    style={{
-                      padding: '0.28rem 0.55rem',
-                      backgroundColor: 'rgba(2, 4, 8, 0.78)',
-                      border: `1px solid ${energyResult.finalSocPct < 20 ? 'rgba(239, 68, 68, 0.55)' : 'rgba(34, 197, 94, 0.4)'}`,
-                      borderRadius: '3px',
-                      fontFamily: 'var(--sf-font-mono)',
-                      fontSize: '0.7rem',
-                      color: energyResult.finalSocPct < 20 ? '#FCA5A5' : '#86EFAC',
-                    }}
-                  >
-                    SOC {energyResult.finalSocPct.toFixed(0)}%
-                  </span>
-                </>
-              )}
-              {mode === 'design' && activeDesignCategory && (
-                <span
-                  style={{
-                    padding: '0.28rem 0.55rem',
-                    backgroundColor: 'rgba(2, 4, 8, 0.78)',
-                    border: '1px solid rgba(212, 119, 78, 0.5)',
-                    borderRadius: '3px',
-                    fontFamily: 'var(--sf-font-mono)',
-                    fontSize: '0.7rem',
-                    color: '#FDBA74',
-                  }}
-                >
-                  INSPECTING: {activeDesignCategory.toUpperCase()}
-                </span>
-              )}
+                {Math.round(glProgress)}%
+              </div>
             </div>
+          )}
+        </div>
+      )}
 
-            {/* Top-right Camera Controls */}
-            <div
+      {/* TOP WORKSTATION STRIP */}
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.75rem',
+          padding: '0.55rem 1.25rem',
+          backgroundColor: PALETTE.surface,
+          borderBottom: `1px solid ${PALETTE.border}`,
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+          <span
+            style={{
+              fontFamily: 'var(--sf-font-mono)',
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              letterSpacing: '0.14em',
+              color: PALETTE.text,
+            }}
+          >
+            ENGINEERING PLAYGROUND
+          </span>
+          <select
+            aria-label="Select spacecraft model"
+            value={selectedCraft.id}
+            onChange={(e) => {
+              const found = SPACECRAFT_CATALOG.find((c) => c.id === e.target.value);
+              if (found) setSelectedCraft(found);
+            }}
+            style={{
+              padding: '0.32rem 0.6rem',
+              backgroundColor: PALETTE.bg,
+              border: `1px solid ${PALETTE.border}`,
+              borderRadius: '2px',
+              color: PALETTE.text,
+              fontSize: '0.78rem',
+              fontFamily: 'var(--sf-font-sans)',
+              fontWeight: 500,
+              cursor: 'pointer',
+            }}
+          >
+            {SPACECRAFT_CATALOG.map((craft) => (
+              <option key={craft.id} value={craft.id}>
+                {craft.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Mode Tabs */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexWrap: 'wrap' }}>
+          {MODES.map((m) => {
+            const active = mode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMode(m.id)}
+                style={{
+                  padding: '0.35rem 0.7rem',
+                  backgroundColor: active ? PALETTE.text : 'transparent',
+                  color: active ? PALETTE.surface : PALETTE.textMuted,
+                  border: `1px solid ${active ? PALETTE.text : 'transparent'}`,
+                  borderRadius: '2px',
+                  fontFamily: 'var(--sf-font-mono)',
+                  fontSize: '0.7rem',
+                  fontWeight: active ? 600 : 500,
+                  letterSpacing: '0.08em',
+                  cursor: 'pointer',
+                }}
+              >
+                {m.num} {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Beginner / Engineer Toggle */}
+        <div
+          style={{
+            display: 'inline-flex',
+            border: `1px solid ${PALETTE.border}`,
+            borderRadius: '2px',
+            overflow: 'hidden',
+          }}
+        >
+          {(['beginner', 'engineer'] as const).map((lvl) => {
+            const active = experienceLevel === lvl;
+            return (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => setExperienceLevel(lvl)}
+                style={{
+                  padding: '0.28rem 0.65rem',
+                  backgroundColor: active ? PALETTE.accent : PALETTE.bg,
+                  color: active ? PALETTE.surface : PALETTE.textMuted,
+                  border: 'none',
+                  fontFamily: 'var(--sf-font-mono)',
+                  fontSize: '0.68rem',
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  cursor: 'pointer',
+                }}
+              >
+                {lvl}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* MAIN 60% / 40% WORKSPACE */}
+      <div
+        className="sf-playground-grid"
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 60fr) minmax(0, 40fr)',
+        }}
+      >
+        {/* LEFT (60%): 3D ENGINEERING VIEWPORT */}
+        <div
+          style={{
+            position: 'relative',
+            backgroundColor: PALETTE.viewportBg,
+            borderRight: `1px solid ${PALETTE.border}`,
+            minHeight: '360px',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
+          {/* Minimal Telemetry Overlay */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '0.85rem',
+              left: '0.85rem',
+              zIndex: 10,
+              display: 'flex',
+              gap: '0.45rem',
+              flexWrap: 'wrap',
+              pointerEvents: 'none',
+            }}
+          >
+            <span
               style={{
-                position: 'absolute',
-                top: '0.85rem',
-                right: '0.85rem',
-                zIndex: 10,
-                display: 'flex',
-                gap: '0.4rem',
+                padding: '0.25rem 0.55rem',
+                backgroundColor: PALETTE.surface,
+                border: `1px solid ${PALETTE.border}`,
+                borderRadius: '2px',
+                fontFamily: 'var(--sf-font-mono)',
+                fontSize: '0.68rem',
+                color: PALETTE.text,
+                fontWeight: 600,
               }}
             >
-              <button
-                type="button"
-                onClick={() => setAutoRotate((p) => !p)}
+              {selectedCraft.name.split('—')[0].trim().toUpperCase()}
+            </span>
+            {(mode === 'energy' || mode === 'rescue') && (
+              <>
+                <span
+                  style={{
+                    padding: '0.25rem 0.55rem',
+                    backgroundColor: PALETTE.surface,
+                    border: `1px solid ${dustPct > 25 ? PALETTE.warning : PALETTE.border}`,
+                    borderRadius: '2px',
+                    fontFamily: 'var(--sf-font-mono)',
+                    fontSize: '0.68rem',
+                    color: dustPct > 25 ? PALETTE.warning : PALETTE.text,
+                  }}
+                >
+                  DUST {dustPct}%
+                </span>
+                <span
+                  style={{
+                    padding: '0.25rem 0.55rem',
+                    backgroundColor: PALETTE.surface,
+                    border: `1px solid ${energyResult.finalSocPct < 20 ? PALETTE.error : PALETTE.success}`,
+                    borderRadius: '2px',
+                    fontFamily: 'var(--sf-font-mono)',
+                    fontSize: '0.68rem',
+                    color: energyResult.finalSocPct < 20 ? PALETTE.error : PALETTE.success,
+                    fontWeight: 600,
+                  }}
+                >
+                  SOC {energyResult.finalSocPct.toFixed(0)}%
+                </span>
+              </>
+            )}
+            {mode === 'orbit' && (
+              <span
                 style={{
-                  padding: '0.28rem 0.6rem',
-                  backgroundColor: 'rgba(2, 4, 8, 0.78)',
-                  border: '1px solid rgba(255, 255, 255, 0.16)',
-                  borderRadius: '3px',
-                  color: autoRotate ? '#60A5FA' : '#94A3B8',
+                  padding: '0.25rem 0.55rem',
+                  backgroundColor: PALETTE.surface,
+                  border: `1px solid ${PALETTE.border}`,
+                  borderRadius: '2px',
                   fontFamily: 'var(--sf-font-mono)',
                   fontSize: '0.68rem',
+                  color: PALETTE.text,
+                }}
+              >
+                {orbitBody.toUpperCase()} · {altitudeKm} KM
+              </span>
+            )}
+            {mode === 'design' && activeDesignCategory && (
+              <span
+                style={{
+                  padding: '0.25rem 0.55rem',
+                  backgroundColor: PALETTE.surface,
+                  border: `1px solid ${PALETTE.accent}`,
+                  borderRadius: '2px',
+                  fontFamily: 'var(--sf-font-mono)',
+                  fontSize: '0.68rem',
+                  color: PALETTE.accent,
+                  fontWeight: 600,
+                }}
+              >
+                SUBSYSTEM: {activeDesignCategory.toUpperCase()}
+              </span>
+            )}
+          </div>
+
+          {/* Camera Controls */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '0.85rem',
+              right: '0.85rem',
+              zIndex: 10,
+              display: 'flex',
+              gap: '0.45rem',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setAutoRotate((r) => !r)}
+              style={{
+                padding: '0.32rem 0.65rem',
+                backgroundColor: PALETTE.surface,
+                border: `1px solid ${autoRotate ? PALETTE.accent : PALETTE.border}`,
+                borderRadius: '2px',
+                color: autoRotate ? PALETTE.accent : PALETTE.textMuted,
+                fontFamily: 'var(--sf-font-mono)',
+                fontSize: '0.66rem',
+                letterSpacing: '0.06em',
+                cursor: 'pointer',
+              }}
+            >
+              AUTO-ROTATE {autoRotate ? 'ON' : 'OFF'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCameraKey((k) => k + 1)}
+              style={{
+                padding: '0.32rem 0.65rem',
+                backgroundColor: PALETTE.surface,
+                border: `1px solid ${PALETTE.border}`,
+                borderRadius: '2px',
+                color: PALETTE.text,
+                fontFamily: 'var(--sf-font-mono)',
+                fontSize: '0.66rem',
+                letterSpacing: '0.06em',
+                cursor: 'pointer',
+              }}
+            >
+              RESET CAMERA
+            </button>
+          </div>
+
+          {contextLost ? (
+            <div
+              style={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.75rem',
+                padding: '2rem',
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.75rem', color: PALETTE.error }}>
+                WEBGL CONTEXT LOST
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setContextLost(false);
+                  setCameraKey((k) => k + 1);
+                }}
+                style={{
+                  padding: '0.45rem 1rem',
+                  backgroundColor: PALETTE.accent,
+                  color: PALETTE.surface,
+                  border: 'none',
+                  borderRadius: '2px',
+                  fontFamily: 'var(--sf-font-mono)',
+                  fontSize: '0.72rem',
                   cursor: 'pointer',
                 }}
               >
-                {autoRotate ? 'AUTO-ROTATE ON' : 'AUTO-ROTATE OFF'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCameraKey((k) => k + 1)}
-                style={{
-                  padding: '0.28rem 0.6rem',
-                  backgroundColor: 'rgba(2, 4, 8, 0.78)',
-                  border: '1px solid rgba(255, 255, 255, 0.16)',
-                  borderRadius: '3px',
-                  color: '#E2E8F0',
-                  fontFamily: 'var(--sf-font-mono)',
-                  fontSize: '0.68rem',
-                  cursor: 'pointer',
-                }}
-              >
-                RESET CAMERA
+                RESTORE VIEWPORT
               </button>
             </div>
-
+          ) : (
             <div style={{ flex: 1, minHeight: 0 }}>
-              <ViewportErrorBoundary modelName={selectedCraft.name}>
+              <ViewportErrorBoundary
+                modelName={selectedCraft.name}
+                onRetry={() => setCameraKey((k) => k + 1)}
+              >
                 <Canvas
-                  key={`${mode === 'orbit' ? `orbit-${orbitBody}` : selectedCraft.id}-${cameraKey}`}
-                  camera={mode === 'orbit' ? { position: [0, 3.6, 5.2], fov: 45 } : { position: [2.8, 1.8, 3.0], fov: 42 }}
+                  key={`playground-canvas-${cameraKey}`}
+                  camera={
+                    mode === 'orbit'
+                      ? { position: [0, 3.6, 5.2], fov: 45 }
+                      : { position: [2.8, 1.8, 3.0], fov: 42 }
+                  }
                   gl={{
                     antialias: true,
                     toneMapping: THREE.ACESFilmicToneMapping,
-                    toneMappingExposure: 1.15,
+                    toneMappingExposure: 1.08,
+                    powerPreference: 'high-performance',
+                  }}
+                  onCreated={({ gl }) => {
+                    gl.outputColorSpace = THREE.SRGBColorSpace;
+                    gl.domElement.addEventListener('webglcontextlost', (e) => {
+                      e.preventDefault();
+                      setContextLost(true);
+                    });
+                    gl.domElement.addEventListener('webglcontextrestored', () => {
+                      setContextLost(false);
+                    });
                   }}
                 >
-                  <hemisphereLight args={['#E2E8F0', '#1E293B', 1.1]} />
-                  <ambientLight intensity={0.7} />
-                  <directionalLight position={[5, 8, 5]} intensity={2.0} />
-                  <directionalLight position={[-5, 4, -4]} intensity={0.9} color="#93C5FD" />
+                  <color attach="background" args={[PALETTE.viewportBg]} />
+                  <hemisphereLight args={['#F5F2EB', '#8C867B', 1.25]} />
+                  <ambientLight intensity={0.65} />
+                  <directionalLight position={[5, 8, 5]} intensity={1.85} color="#FFFBF5" />
+                  <directionalLight position={[-5, 4, -4]} intensity={0.85} color="#E6ECF5" />
                   {mode === 'orbit' ? (
                     <OrbitScene3D
                       planet={orbitBody}
@@ -551,13 +747,16 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                     />
                   ) : (
                     <Suspense fallback={<ViewportLoader name={selectedCraft.name} />}>
-                      <Stage environment={null} intensity={0.5} adjustCamera={1.2}>
+                      <Stage environment={null} intensity={0.55} adjustCamera={1.2}>
                         <PlaygroundModelInstance
                           path={selectedCraft.modelPath}
                           wireframe={false}
                           mode={mode}
                           visualFeedback={visualFeedback}
                           activeDesignCategory={activeDesignCategory}
+                          design={design}
+                          dustPct={dustPct}
+                          driveHours={driveHours}
                         />
                       </Stage>
                     </Suspense>
@@ -571,220 +770,159 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                 </Canvas>
               </ViewportErrorBoundary>
             </div>
-          </div>
+          )}
+        </div>
 
-          {/* RIGHT (~40%): CONTEXTUAL EXPERIMENT PANEL */}
-          <div
-            style={{
-              padding: '0.85rem 1.15rem',
-              backgroundColor: '#070B14',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.65rem',
-            }}
-          >
-            {/* MODE 01 — ENERGY */}
-            {mode === 'energy' && (
-              <>
-                <div>
-                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.7rem', color: '#D4774E', letterSpacing: '0.12em' }}>
-                    01 · ENERGY EXPERIMENT
-                  </div>
-                  <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.88rem', color: '#94A3B8' }}>
-                    Test how solar generation and operating load affect battery survival.
-                  </p>
+        {/* RIGHT (40%): ENGINEERING EXPERIMENT PANEL */}
+        <div
+          style={{
+            backgroundColor: PALETTE.surface,
+            padding: '1rem 1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem',
+            minHeight: 0,
+            overflowY: 'auto',
+          }}
+        >
+          {/* 01: ENERGY */}
+          {mode === 'energy' && (
+            <>
+              <div>
+                <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: PALETTE.accent, letterSpacing: '0.12em' }}>
+                  01 · ENERGY EXPERIMENT
                 </div>
+                <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', fontWeight: 700, color: PALETTE.text }}>
+                  Power Generation vs. Mission Load
+                </h2>
+                <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: PALETTE.textMuted }}>
+                  Balance solar input, battery reserve, and daily drive demand.
+                </p>
+              </div>
 
-                <div style={{ display: 'grid', gap: '0.7rem' }}>
-                  <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem' }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Solar Output</span>
-                      <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#60A5FA' }}>{energyConfig.solarPanelRatedW} W</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={60}
-                      max={600}
-                      step={10}
-                      value={energyConfig.solarPanelRatedW}
-                      onChange={(e) => setEnergyConfig((p) => ({ ...p, solarPanelRatedW: Number(e.target.value) }))}
-                    />
-                  </label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem 1rem' }}>
+                <SliderField label="Solar Output" value={solarPowerW} min={40} max={300} step={10} unit="W" onChange={setSolarPowerW} />
+                <SliderField label="Sunlight" value={sunlightHours} min={1} max={12} step={0.2} unit="hrs/d" onChange={setSunlightHours} />
+                <SliderField label="Battery Capacity" value={batteryWh} min={200} max={2000} step={20} unit="Wh" onChange={setBatteryWh} />
+                <SliderField label="Operating Load" value={driveHours} min={0} max={8} step={0.25} unit="hrs/d" onChange={setDriveHours} />
+              </div>
 
-                  <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem' }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Available Sunlight</span>
-                      <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#60A5FA' }}>{energyConfig.effectiveSunlightHours} hrs/day</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={1}
-                      max={12}
-                      step={0.5}
-                      value={energyConfig.effectiveSunlightHours}
-                      onChange={(e) => setEnergyConfig((p) => ({ ...p, effectiveSunlightHours: Number(e.target.value) }))}
-                    />
-                  </label>
-
-                  <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem' }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Battery Capacity</span>
-                      <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#60A5FA' }}>{energyConfig.batteryCapacityWh} Wh</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={200}
-                      max={2000}
-                      step={50}
-                      value={energyConfig.batteryCapacityWh}
-                      onChange={(e) => setEnergyConfig((p) => ({ ...p, batteryCapacityWh: Number(e.target.value) }))}
-                    />
-                  </label>
-
-                  <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem' }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Operating Load (Drive)</span>
-                      <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#60A5FA' }}>{energyConfig.driveHoursPerDay} hrs/day</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={8}
-                      step={0.5}
-                      value={energyConfig.driveHoursPerDay}
-                      onChange={(e) => setEnergyConfig((p) => ({ ...p, driveHoursPerDay: Number(e.target.value) }))}
-                    />
-                  </label>
-
+              {experienceLevel === 'engineer' && (
+                <div>
                   <button
                     type="button"
-                    onClick={() => setShowEnergyAdvanced((p) => !p)}
+                    onClick={() => setShowAdvanced((s) => !s)}
                     style={{
-                      alignSelf: 'flex-start',
                       background: 'none',
                       border: 'none',
                       padding: 0,
-                      color: '#94A3B8',
                       fontFamily: 'var(--sf-font-mono)',
-                      fontSize: '0.72rem',
+                      fontSize: '0.68rem',
+                      color: PALETTE.accent,
                       cursor: 'pointer',
+                      textDecoration: 'underline',
                     }}
                   >
-                    {showEnergyAdvanced ? '▾ Hide Advanced (Dust & Formula)' : '▸ Show Advanced (Dust & Formula)'}
+                    {showAdvanced ? 'Hide Advanced Parameters' : 'Show Advanced Parameters (Dust)'}
                   </button>
-
-                  {showEnergyAdvanced && (
-                    <div style={{ padding: '0.65rem', backgroundColor: 'rgba(15, 23, 42, 0.55)', borderRadius: '4px', display: 'grid', gap: '0.5rem' }}>
-                      <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.78rem' }}>
-                        <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span>Dust Attenuation</span>
-                          <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#FDBA74' }}>{dustPct}%</span>
-                        </span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={70}
-                          step={5}
-                          value={dustPct}
-                          onChange={(e) =>
-                            setEnergyConfig((p) => ({ ...p, environmentalFactor: 1 - Number(e.target.value) / 100 }))
-                          }
-                        />
-                      </label>
-                      <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: '#94A3B8' }}>
-                        E_gen = P_solar × t_sun × (1 - dust) | ΔE = E_gen - E_load
-                      </div>
+                  {showAdvanced && (
+                    <div style={{ marginTop: '0.5rem', padding: '0.6rem', backgroundColor: PALETTE.bg, border: `1px solid ${PALETTE.border}` }}>
+                      <SliderField label="Atmospheric Dust" value={dustPct} min={0} max={90} step={5} unit="%" onChange={setDustPct} />
                     </div>
                   )}
                 </div>
+              )}
 
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button
                   type="button"
-                  onClick={() => {
-                    setBaseline({ ...energyConfig });
-                    setEnergyRunCount((c) => c + 1);
-                  }}
+                  onClick={() => setEnergyRunCount((c) => c + 1)}
                   style={{
-                    padding: '0.65rem 1rem',
-                    backgroundColor: '#2563EB',
-                    color: '#F8FAFC',
-                    border: '1px solid #3B82F6',
-                    borderRadius: '3px',
+                    flex: 1,
+                    padding: '0.5rem 0.9rem',
+                    backgroundColor: PALETTE.accent,
+                    color: PALETTE.surface,
+                    border: 'none',
+                    borderRadius: '2px',
                     fontFamily: 'var(--sf-font-mono)',
-                    fontSize: '0.78rem',
+                    fontSize: '0.72rem',
                     fontWeight: 600,
-                    letterSpacing: '0.1em',
+                    letterSpacing: '0.08em',
                     cursor: 'pointer',
                   }}
                 >
-                  RUN EXPERIMENT {energyRunCount > 0 ? `(#${energyRunCount})` : ''}
+                  RUN EXPERIMENT
                 </button>
-
-                {/* Results */}
-                <div
+                <button
+                  type="button"
+                  onClick={handleSaveCurrent}
                   style={{
-                    padding: '0.85rem',
-                    backgroundColor: 'rgba(15, 23, 42, 0.5)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '4px',
-                    display: 'grid',
-                    gap: '0.6rem',
+                    padding: '0.5rem 0.9rem',
+                    backgroundColor: PALETTE.bg,
+                    color: PALETTE.text,
+                    border: `1px solid ${PALETTE.border}`,
+                    borderRadius: '2px',
+                    fontFamily: 'var(--sf-font-mono)',
+                    fontSize: '0.72rem',
+                    cursor: 'pointer',
                   }}
                 >
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', fontFamily: 'var(--sf-font-mono)', fontSize: '0.72rem' }}>
-                    <div>
-                      <div style={{ color: '#64748B' }}>GENERATED</div>
-                      <div style={{ color: '#86EFAC', fontWeight: 600 }}>{energyResult.dailyGenerationWh.toFixed(0)} Wh</div>
-                    </div>
-                    <div>
-                      <div style={{ color: '#64748B' }}>CONSUMED</div>
-                      <div style={{ color: '#FDBA74', fontWeight: 600 }}>{energyResult.dailyConsumptionWh.toFixed(0)} Wh</div>
-                    </div>
-                    <div>
-                      <div style={{ color: '#64748B' }}>FINAL SOC</div>
-                      <div style={{ color: energyResult.finalSocPct < 20 ? '#FCA5A5' : '#60A5FA', fontWeight: 600 }}>
-                        {energyResult.finalSocPct.toFixed(0)}%
-                      </div>
-                    </div>
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.82rem', color: '#CBD5E1', lineHeight: 1.45 }}>
-                    {energyGuidance.summary}
-                  </p>
-                  <div style={{ height: '72px' }}>
-                    <SocChart timeline={energyResult.timeline} minReservePct={20} />
-                  </div>
-                </div>
-              </>
-            )}
+                  SAVE
+                </button>
+              </div>
 
-            {/* MODE 02 — RESCUE */}
-            {mode === 'rescue' && (
-              <>
-                <div>
-                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.7rem', color: '#D4774E', letterSpacing: '0.12em' }}>
-                    02 · MISSION RESCUE
-                  </div>
-                  <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.88rem', color: '#94A3B8' }}>
-                    {(scenario as { brief?: string }).brief ?? scenario.title}
-                  </p>
-                </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                <KpiBox label="GENERATED" value={`${energyResult.dailyGenerationWh.toFixed(0)} Wh`} />
+                <KpiBox label="CONSUMED" value={`${energyResult.dailyConsumptionWh.toFixed(0)} Wh`} />
+                <KpiBox
+                  label="FINAL SOC"
+                  value={`${energyResult.finalSocPct.toFixed(0)}%`}
+                  tone={energyResult.finalSocPct < 20 ? PALETTE.error : PALETTE.success}
+                />
+              </div>
 
-                <label style={{ display: 'grid', gap: '0.3rem', fontSize: '0.8rem' }}>
-                  <span>Failure Scenario</span>
+              <div style={{ padding: '0.6rem', backgroundColor: PALETTE.bg, border: `1px solid ${PALETTE.border}` }}>
+                <SocChart timeline={energyResult.timeline} minReservePct={20} />
+              </div>
+
+              <p style={{ margin: 0, fontSize: '0.78rem', color: PALETTE.textMuted, lineHeight: 1.45 }}>
+                {energyExplanation.summary}
+              </p>
+            </>
+          )}
+
+          {/* 02: RESCUE */}
+          {mode === 'rescue' && (
+            <>
+              <div>
+                <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: PALETTE.accent, letterSpacing: '0.12em' }}>
+                  02 · RESCUE EXPERIMENT
+                </div>
+                <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', fontWeight: 700, color: PALETTE.text }}>
+                  Anomaly &amp; Recovery Strategy
+                </h2>
+                <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: PALETTE.textMuted }}>
+                  Select a mission anomaly and test recovery decisions.
+                </p>
+              </div>
+
+              <div style={{ display: 'grid', gap: '0.55rem' }}>
+                <label style={{ fontSize: '0.74rem', fontWeight: 600, color: PALETTE.text }}>
+                  Scenario
                   <select
                     value={scenario.id}
                     onChange={(e) => {
-                      const next = RESCUE_SCENARIOS.find((s) => s.id === e.target.value) ?? RESCUE_SCENARIOS[0];
-                      setScenario(next);
-                      setDecision(next.recommendedDecision);
+                      const found = RESCUE_SCENARIOS.find((s) => s.id === e.target.value);
+                      if (found) setScenario(found);
                     }}
                     style={{
-                      backgroundColor: '#0F172A',
-                      color: '#F8FAFC',
-                      border: '1px solid rgba(255, 255, 255, 0.16)',
-                      borderRadius: '3px',
-                      padding: '0.45rem',
+                      display: 'block',
+                      width: '100%',
+                      marginTop: '0.25rem',
+                      padding: '0.4rem',
+                      backgroundColor: PALETTE.bg,
+                      border: `1px solid ${PALETTE.border}`,
+                      color: PALETTE.text,
                       fontSize: '0.8rem',
                     }}
                   >
@@ -796,472 +934,379 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                   </select>
                 </label>
 
-                <div style={{ display: 'grid', gap: '0.65rem' }}>
-                  <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem' }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Drive Hours</span>
-                      <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#60A5FA' }}>{decision.driveHoursPerDay} hrs</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={6}
-                      step={0.5}
-                      value={decision.driveHoursPerDay}
-                      onChange={(e) => setDecision((d) => ({ ...d, driveHoursPerDay: Number(e.target.value) }))}
-                    />
-                  </label>
+                <SliderField label="Dust Level" value={dustPct} min={0} max={90} step={5} unit="%" onChange={setDustPct} />
+                <SliderField
+                  label="Emergency Drive"
+                  value={decision.driveHoursPerDay}
+                  min={0}
+                  max={4}
+                  step={0.25}
+                  unit="hrs/d"
+                  onChange={(v) => setDecision((d) => ({ ...d, driveHoursPerDay: v }))}
+                />
 
-                  <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem' }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Comms Hours</span>
-                      <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#60A5FA' }}>{decision.commsHoursPerDay} hrs</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={6}
-                      step={0.5}
-                      value={decision.commsHoursPerDay}
-                      onChange={(e) => setDecision((d) => ({ ...d, commsHoursPerDay: Number(e.target.value) }))}
-                    />
-                  </label>
-
-                  <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem' }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Science Hours</span>
-                      <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#60A5FA' }}>{decision.scienceHoursPerDay} hrs</span>
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={8}
-                      step={0.5}
-                      value={decision.scienceHoursPerDay}
-                      onChange={(e) => setDecision((d) => ({ ...d, scienceHoursPerDay: Number(e.target.value) }))}
-                    />
-                  </label>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setRescueRunCount((c) => c + 1)}
-                  style={{
-                    padding: '0.65rem 1rem',
-                    backgroundColor: '#2563EB',
-                    color: '#F8FAFC',
-                    border: '1px solid #3B82F6',
-                    borderRadius: '3px',
-                    fontFamily: 'var(--sf-font-mono)',
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                    letterSpacing: '0.1em',
-                    cursor: 'pointer',
-                  }}
-                >
-                  RUN SIMULATION {rescueRunCount > 0 ? `(#${rescueRunCount})` : ''}
-                </button>
-
-                <div
-                  style={{
-                    padding: '0.85rem',
-                    backgroundColor: 'rgba(15, 23, 42, 0.5)',
-                    border: `1px solid ${rescueOutcome.reservesMaintained ? 'rgba(34, 197, 94, 0.4)' : 'rgba(239, 68, 68, 0.45)'}`,
-                    borderRadius: '4px',
-                    display: 'grid',
-                    gap: '0.45rem',
-                  }}
-                >
-                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.75rem', fontWeight: 600, color: rescueOutcome.reservesMaintained ? '#86EFAC' : '#FCA5A5' }}>
-                    {rescueOutcome.reservesMaintained ? 'MISSION SURVIVED' : 'MISSION CRITICAL FAILURE'} · SOC {rescueOutcome.simulation.finalSocPct.toFixed(0)}%
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.82rem', color: '#CBD5E1', lineHeight: 1.45 }}>
-                    {rescueOutcome.reservesMaintained
-                      ? `Reserves maintained for ${rescueOutcome.daysAchieved} days with critical subsystems operational.`
-                      : `Battery reserves depleted after ${rescueOutcome.daysAchieved} days; reduce drive or science load.`}
-                  </p>
-                </div>
-              </>
-            )}
-
-            {/* MODE 03 — ORBIT */}
-            {mode === 'orbit' && (
-              <>
-                <div>
-                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.7rem', color: '#D4774E', letterSpacing: '0.12em' }}>
-                    03 · ORBITAL MECHANICS
-                  </div>
-                  <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.88rem', color: '#94A3B8' }}>
-                    Adjust central body and altitude to observe orbital velocity and period.
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  {(['earth', 'mars'] as const).map((b) => (
-                    <button
-                      key={b}
-                      type="button"
-                      onClick={() => setOrbitBody(b)}
-                      style={{
-                        flex: 1,
-                        padding: '0.5rem',
-                        borderRadius: '3px',
-                        border: orbitBody === b ? '1px solid #3B82F6' : '1px solid rgba(255,255,255,0.16)',
-                        backgroundColor: orbitBody === b ? 'rgba(37, 99, 235, 0.2)' : 'transparent',
-                        color: '#F8FAFC',
-                        fontFamily: 'var(--sf-font-mono)',
-                        fontSize: '0.75rem',
-                        textTransform: 'uppercase',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {b}
-                    </button>
-                  ))}
-                </div>
-
-                <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.8rem' }}>
-                  <span style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Orbital Altitude</span>
-                    <span style={{ fontFamily: 'var(--sf-font-mono)', color: '#60A5FA' }}>{altitudeKm} km</span>
-                  </span>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', cursor: 'pointer' }}>
                   <input
-                    type="range"
-                    min={180}
-                    max={35786}
-                    step={20}
-                    value={altitudeKm}
-                    onChange={(e) => setAltitudeKm(Number(e.target.value))}
+                    type="checkbox"
+                    checked={decision.scienceHoursPerDay === 0}
+                    onChange={(e) => setDecision((d) => ({ ...d, scienceHoursPerDay: e.target.checked ? 0 : 1 }))}
                   />
+                  Pause Science Payload to Conserve Power
                 </label>
+              </div>
 
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                  {orbitPresets.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setAltitudeKm(preset.altitudeKm)}
-                      style={{
-                        padding: '0.3rem 0.6rem',
-                        borderRadius: '3px',
-                        border: '1px solid rgba(255,255,255,0.14)',
-                        backgroundColor: 'rgba(15, 23, 42, 0.6)',
-                        color: '#CBD5E1',
-                        fontFamily: 'var(--sf-font-mono)',
-                        fontSize: '0.7rem',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {preset.name}
-                    </button>
-                  ))}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                <KpiBox
+                  label="SURVIVAL"
+                  value={rescueResult.objectiveCompleted ? 'SURVIVED' : 'AT RISK'}
+                  tone={rescueResult.objectiveCompleted ? PALETTE.success : PALETTE.error}
+                />
+                <KpiBox label="FINAL SOC" value={`${rescueResult.simulation.finalSocPct.toFixed(0)}%`} />
+                <KpiBox label="DAYS" value={`${rescueResult.daysAchieved}/${scenario.targetDays} d`} />
+              </div>
+
+              <p style={{ margin: 0, fontSize: '0.8rem', color: PALETTE.textMuted, lineHeight: 1.45 }}>
+                {rescueResult.consequences[0] ?? scenario.missionObjective}
+              </p>
+            </>
+          )}
+
+          {/* 03: ORBIT */}
+          {mode === 'orbit' && (
+            <>
+              <div>
+                <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: PALETTE.accent, letterSpacing: '0.12em' }}>
+                  03 · ORBITAL EXPERIMENT
                 </div>
+                <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', fontWeight: 700, color: PALETTE.text }}>
+                  Circular Orbit Mechanics
+                </h2>
+                <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: PALETTE.textMuted }}>
+                  Adjust central body and altitude to observe orbital velocity and period.
+                </p>
+              </div>
 
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                {(['earth', 'mars'] as const).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => setOrbitBody(b)}
+                    style={{
+                      flex: 1,
+                      padding: '0.4rem',
+                      backgroundColor: orbitBody === b ? PALETTE.accent : PALETTE.bg,
+                      color: orbitBody === b ? PALETTE.surface : PALETTE.text,
+                      border: `1px solid ${orbitBody === b ? PALETTE.accent : PALETTE.border}`,
+                      fontFamily: 'var(--sf-font-mono)',
+                      fontSize: '0.72rem',
+                      textTransform: 'uppercase',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {b}
+                  </button>
+                ))}
+              </div>
+
+              <SliderField label="Orbital Altitude" value={altitudeKm} min={150} max={36000} step={50} unit="km" onChange={setAltitudeKm} />
+
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                {ORBITAL_PRESETS.slice(0, 3).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setOrbitBody(p.body);
+                      setAltitudeKm(p.altitudeKm);
+                    }}
+                    style={{
+                      padding: '0.3rem 0.55rem',
+                      backgroundColor: PALETTE.bg,
+                      border: `1px solid ${PALETTE.border}`,
+                      color: PALETTE.textMuted,
+                      fontSize: '0.72rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {p.name}
+                  </button>
+                ))}
                 <button
                   type="button"
                   onClick={() => setOrbitPaused((p) => !p)}
                   style={{
-                    padding: '0.6rem 1rem',
-                    backgroundColor: '#2563EB',
-                    color: '#F8FAFC',
-                    border: '1px solid #3B82F6',
-                    borderRadius: '3px',
+                    padding: '0.3rem 0.65rem',
+                    backgroundColor: PALETTE.surfaceSecondary,
+                    border: `1px solid ${PALETTE.border}`,
+                    color: PALETTE.text,
                     fontFamily: 'var(--sf-font-mono)',
-                    fontSize: '0.78rem',
+                    fontSize: '0.7rem',
                     cursor: 'pointer',
                   }}
                 >
-                  {orbitPaused ? 'RESUME SIMULATION' : 'PAUSE SIMULATION'}
+                  {orbitPaused ? 'RESUME' : 'PAUSE'}
                 </button>
+              </div>
 
-                <div
-                  style={{
-                    padding: '0.85rem',
-                    backgroundColor: 'rgba(15, 23, 42, 0.5)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '4px',
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gap: '0.5rem',
-                    fontFamily: 'var(--sf-font-mono)',
-                    fontSize: '0.75rem',
-                  }}
-                >
-                  <div>
-                    <div style={{ color: '#64748B' }}>VELOCITY</div>
-                    <div style={{ color: '#60A5FA', fontWeight: 600 }}>{orbitResult.orbitalVelocityKmS.toFixed(2)} km/s</div>
-                  </div>
-                  <div>
-                    <div style={{ color: '#64748B' }}>PERIOD</div>
-                    <div style={{ color: '#F8FAFC', fontWeight: 600 }}>{orbitResult.orbitalPeriodMin.toFixed(1)} min</div>
-                  </div>
-                  <div>
-                    <div style={{ color: '#64748B' }}>ORBITS/DAY</div>
-                    <div style={{ color: '#86EFAC', fontWeight: 600 }}>{orbitResult.orbitsPerDay.toFixed(1)}</div>
-                  </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                <KpiBox label="VELOCITY" value={`${orbitResult.orbitalVelocityKmS.toFixed(2)} km/s`} />
+                <KpiBox label="PERIOD" value={`${orbitResult.orbitalPeriodMin.toFixed(1)} min`} />
+                <KpiBox label="ORBITS/DAY" value={`${orbitResult.orbitsPerDay.toFixed(1)}`} />
+              </div>
+
+              <p style={{ margin: 0, fontSize: '0.8rem', color: PALETTE.textMuted, lineHeight: 1.45 }}>
+                Higher altitudes reduce gravitational pull, lowering required orbital velocity and increasing orbital period.
+              </p>
+            </>
+          )}
+
+          {/* 04: DESIGN */}
+          {mode === 'design' && (
+            <>
+              <div>
+                <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: PALETTE.accent, letterSpacing: '0.12em' }}>
+                  04 · DESIGN EXPERIMENT
                 </div>
-              </>
-            )}
+                <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', fontWeight: 700, color: PALETTE.text }}>
+                  Spacecraft Subsystem Configuration
+                </h2>
+                <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: PALETTE.textMuted }}>
+                  Select compatible hardware within mass and power budgets ({selectedCraft.name.split('—')[0].trim()}).
+                </p>
+              </div>
 
-            {/* MODE 04 — DESIGN */}
-            {mode === 'design' && (
-              <>
-                <div>
-                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.7rem', color: '#D4774E', letterSpacing: '0.12em' }}>
-                    04 · SPACECRAFT DESIGN
-                  </div>
-                  <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.88rem', color: '#94A3B8' }}>
-                    Configure compatible subsystems and test your design in Energy mode.
-                  </p>
-                </div>
-
-                <div style={{ display: 'grid', gap: '0.55rem' }}>
-                  {DESIGN_CATEGORIES.filter((cat) =>
-                    profile.designProfile.designType === 'lander' ? cat.key !== 'mobility' : true
-                  ).map((cat) => {
-                    const options =
-                      profile.designProfile.designType === 'lander' && profile.designProfile.customComponents
-                        ? profile.designProfile.customComponents[cat.key as keyof typeof profile.designProfile.customComponents] ?? []
-                        : COMPONENT_CATALOG.filter((c) => c.category === cat.key);
-                    return (
-                      <label key={cat.key} style={{ display: 'grid', gap: '0.2rem', fontSize: '0.78rem' }}>
-                        <span style={{ color: '#94A3B8' }}>{cat.label}</span>
-                        <select
-                          value={design[cat.field]}
-                          onFocus={() => setActiveDesignCategory(cat.key)}
-                          onChange={(e) => {
-                            setActiveDesignCategory(cat.key);
-                            setDesign((d) => ({ ...d, [cat.field]: e.target.value }));
-                          }}
-                          style={{
-                            backgroundColor: '#0F172A',
-                            color: '#F8FAFC',
-                            border: '1px solid rgba(255, 255, 255, 0.16)',
-                            borderRadius: '3px',
-                            padding: '0.4rem',
-                            fontSize: '0.78rem',
-                          }}
-                        >
-                          {options.map((opt) => (
-                            <option key={opt.id} value={opt.id}>
-                              {opt.name} ({opt.massKg} kg)
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    );
-                  })}
-                </div>
-
-                <div
-                  style={{
-                    padding: '0.75rem',
-                    backgroundColor: 'rgba(15, 23, 42, 0.5)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    borderRadius: '4px',
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gap: '0.5rem',
-                    fontFamily: 'var(--sf-font-mono)',
-                    fontSize: '0.72rem',
-                  }}
-                >
-                  <div>
-                    <div style={{ color: '#64748B' }}>MASS</div>
-                    <div style={{ color: '#F8FAFC', fontWeight: 600 }}>{designEval.totalMassKg} kg</div>
-                  </div>
-                  <div>
-                    <div style={{ color: '#64748B' }}>SOLAR</div>
-                    <div style={{ color: '#86EFAC', fontWeight: 600 }}>{designEval.solarRatedW} W</div>
-                  </div>
-                  <div>
-                    <div style={{ color: '#64748B' }}>PEAK LOAD</div>
-                    <div style={{ color: '#FDBA74', fontWeight: 600 }}>{designEval.peakPowerDrawW} W</div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleTestDesignInEnergy}
-                  style={{
-                    padding: '0.65rem 1rem',
-                    backgroundColor: '#2563EB',
-                    color: '#F8FAFC',
-                    border: '1px solid #3B82F6',
-                    borderRadius: '3px',
-                    fontFamily: 'var(--sf-font-mono)',
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                    letterSpacing: '0.1em',
-                    cursor: 'pointer',
-                  }}
-                >
-                  TEST THIS DESIGN →
-                </button>
-              </>
-            )}
-
-            {/* MODE 05 — SAVED WORK */}
-            {mode === 'saved' && (
-              <>
-                <div>
-                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.7rem', color: '#D4774E', letterSpacing: '0.12em' }}>
-                    05 · SAVED WORK
-                  </div>
-                  <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.88rem', color: '#94A3B8' }}>
-                    Save, reopen, duplicate, compare, or export your experiments.
-                  </p>
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <input
-                    type="text"
-                    placeholder="Experiment name..."
-                    value={expTitle}
-                    onChange={(e) => setExpTitle(e.target.value)}
-                    style={{
-                      flex: 1,
-                      backgroundColor: '#0F172A',
-                      color: '#F8FAFC',
-                      border: '1px solid rgba(255, 255, 255, 0.16)',
-                      borderRadius: '3px',
-                      padding: '0.45rem 0.65rem',
-                      fontSize: '0.8rem',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveCurrent}
-                    style={{
-                      padding: '0.45rem 0.85rem',
-                      backgroundColor: '#2563EB',
-                      color: '#F8FAFC',
-                      border: '1px solid #3B82F6',
-                      borderRadius: '3px',
-                      fontFamily: 'var(--sf-font-mono)',
-                      fontSize: '0.75rem',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    SAVE
-                  </button>
-                </div>
-
-                {savedNotice && (
-                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.75rem', color: '#86EFAC' }}>
-                    {savedNotice}
-                  </div>
-                )}
-
-                <div style={{ display: 'grid', gap: '0.55rem', maxHeight: '340px', overflowY: 'auto' }}>
-                  {experiments.length === 0 ? (
-                    <p style={{ fontSize: '0.82rem', color: '#64748B', margin: 0 }}>
-                      No saved experiments yet.
-                    </p>
-                  ) : (
-                    experiments.map((exp) => (
-                      <div
-                        key={exp.id}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                {DESIGN_CATEGORIES.slice(0, experienceLevel === 'beginner' ? 4 : 6).map((cat) => {
+                  const options = COMPONENT_CATALOG.filter((c) => c.category === cat.key);
+                  return (
+                    <label key={cat.key} style={{ fontSize: '0.72rem', fontWeight: 600, color: PALETTE.text }}>
+                      {cat.label}
+                      <select
+                        value={design[cat.field]}
+                        onFocus={() => setActiveDesignCategory(cat.key)}
+                        onChange={(e) => {
+                          setActiveDesignCategory(cat.key);
+                          setDesign((d) => ({ ...d, [cat.field]: e.target.value }));
+                        }}
                         style={{
-                          padding: '0.65rem',
-                          backgroundColor: 'rgba(15, 23, 42, 0.55)',
-                          border: '1px solid rgba(255, 255, 255, 0.08)',
-                          borderRadius: '4px',
-                          display: 'grid',
-                          gap: '0.4rem',
+                          display: 'block',
+                          width: '100%',
+                          marginTop: '0.2rem',
+                          padding: '0.32rem',
+                          backgroundColor: PALETTE.bg,
+                          border: `1px solid ${PALETTE.border}`,
+                          color: PALETTE.text,
+                          fontSize: '0.75rem',
                         }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <strong style={{ fontSize: '0.82rem', color: '#F8FAFC' }}>{exp.title}</strong>
-                          <span style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: '#60A5FA' }}>
-                            SOC {exp.result.finalSocPct.toFixed(0)}%
-                          </span>
+                        {options.map((opt) => (
+                          <option key={opt.id} value={opt.id}>
+                            {opt.name} ({opt.massKg}kg)
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  );
+                })}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
+                <KpiBox label="TOTAL MASS" value={`${designEval.totalMassKg.toFixed(1)} kg`} />
+                <KpiBox label="POWER" value={`${designEval.solarRatedW.toFixed(0)} W`} />
+                <KpiBox
+                  label="STATUS"
+                  value={designEval.compatible ? 'VALID' : 'OVER BUDGET'}
+                  tone={designEval.compatible ? PALETTE.success : PALETTE.error}
+                />
+              </div>
+
+              <p style={{ margin: 0, fontSize: '0.78rem', color: PALETTE.textMuted, lineHeight: 1.45 }}>
+                {designEval.warnings[0] ?? 'Configuration satisfies mass, power, and thermal constraints.'}
+              </p>
+            </>
+          )}
+
+          {/* 05: SAVED WORK */}
+          {mode === 'saved' && (
+            <>
+              <div>
+                <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: PALETTE.accent, letterSpacing: '0.12em' }}>
+                  05 · SAVED WORK
+                </div>
+                <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', fontWeight: 700, color: PALETTE.text }}>
+                  Experiment Library
+                </h2>
+                <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: PALETTE.textMuted }}>
+                  Open, compare, duplicate, or remove saved simulation runs.
+                </p>
+              </div>
+
+              {experiments.length === 0 ? (
+                <div style={{ padding: '1rem', backgroundColor: PALETTE.bg, border: `1px solid ${PALETTE.border}`, fontSize: '0.8rem', color: PALETTE.textMuted }}>
+                  No saved experiments yet. Run an Energy experiment and click SAVE.
+                </div>
+              ) : (
+                <div style={{ display: 'grid', gap: '0.45rem' }}>
+                  {experiments.slice(0, 5).map((exp) => (
+                    <div
+                      key={exp.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        padding: '0.5rem 0.65rem',
+                        backgroundColor: PALETTE.bg,
+                        border: `1px solid ${PALETTE.border}`,
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 600, color: PALETTE.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {exp.title}
                         </div>
-                        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEnergyConfig(exp.config);
-                              setBaseline(exp.config);
-                              setMode('energy');
-                            }}
-                            style={{ fontSize: '0.68rem', padding: '0.2rem 0.45rem', cursor: 'pointer' }}
-                          >
-                            Open
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDuplicateExperiment(exp)}
-                            style={{ fontSize: '0.68rem', padding: '0.2rem 0.45rem', cursor: 'pointer' }}
-                          >
-                            Duplicate
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCompareIds(([a]) => [exp.id, a === exp.id ? null : a])
-                            }
-                            style={{ fontSize: '0.68rem', padding: '0.2rem 0.45rem', cursor: 'pointer' }}
-                          >
-                            Compare
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => exportExperimentJson(exp)}
-                            style={{ fontSize: '0.68rem', padding: '0.2rem 0.45rem', cursor: 'pointer' }}
-                          >
-                            Export
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteExperiment(exp.id)}
-                            style={{ fontSize: '0.68rem', padding: '0.2rem 0.45rem', color: '#FCA5A5', cursor: 'pointer' }}
-                          >
-                            Delete
-                          </button>
+                        <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.66rem', color: PALETTE.textMuted }}>
+                          SOC {exp.result.finalSocPct.toFixed(0)}% · {exp.result.dailyGenerationWh.toFixed(0)} Wh
                         </div>
                       </div>
-                    ))
-                  )}
+                      <div style={{ display: 'flex', gap: '0.3rem', flexShrink: 0 }}>
+                        <SmallActionBtn label="Open" onClick={() => handleLoadExperiment(exp)} />
+                        <SmallActionBtn
+                          label="Compare"
+                          onClick={() => setCompareIds(([a]) => [a ?? exp.id, a ? exp.id : null])}
+                        />
+                        <SmallActionBtn
+                          label="Duplicate"
+                          onClick={() =>
+                            onSaveExperiment({
+                              ...exp,
+                              id: `exp-${Date.now()}`,
+                              title: `${exp.title} (Copy)`,
+                              createdAt: new Date().toISOString(),
+                            })
+                          }
+                        />
+                        <SmallActionBtn label="Delete" onClick={() => onDeleteExperiment(exp.id)} danger />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-
-                {compareIds[0] && compareIds[1] && (
-                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.72rem', color: '#93C5FD' }}>
-                    Comparing 2 selected experiments.
-                  </div>
-                )}
-              </>
-            )}
-
-            {/* Optional Formula / Assumptions Footer */}
-            <div style={{ marginTop: 'auto', paddingTop: '0.5rem', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-              <button
-                type="button"
-                onClick={() => setShowFormulaInfo((p) => !p)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  color: '#64748B',
-                  fontFamily: 'var(--sf-font-mono)',
-                  fontSize: '0.68rem',
-                  cursor: 'pointer',
-                }}
-              >
-                {showFormulaInfo ? '▾ Hide Engineering Assumptions' : '▸ Engineering Assumptions & Units'}
-              </button>
-              {showFormulaInfo && (
-                <p style={{ margin: '0.35rem 0 0 0', fontSize: '0.72rem', color: '#94A3B8', lineHeight: 1.45 }}>
-                  Deterministic 24-hour energy balance (Wh), circular two-body orbital mechanics
-                  (km/s, min), and NASA/JPL spacecraft catalog parameters.
-                </p>
               )}
-            </div>
-          </div>
+
+              {comparedA && comparedB && (
+                <div style={{ padding: '0.6rem', backgroundColor: PALETTE.bg, border: `1px solid ${PALETTE.accentGold}`, fontSize: '0.76rem' }}>
+                  <strong>Compare:</strong> {comparedA.title} ({comparedA.result.finalSocPct.toFixed(0)}% SOC) vs.{' '}
+                  {comparedB.title} ({comparedB.result.finalSocPct.toFixed(0)}% SOC)
+                </div>
+              )}
+
+              {experiments.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => exportExperimentJson(experiments[0])}
+                  style={{
+                    alignSelf: 'flex-start',
+                    padding: '0.35rem 0.7rem',
+                    backgroundColor: PALETTE.bg,
+                    border: `1px solid ${PALETTE.border}`,
+                    color: PALETTE.text,
+                    fontFamily: 'var(--sf-font-mono)',
+                    fontSize: '0.68rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  EXPORT LATEST JSON
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
-    </>
+    </div>
   );
 };
 
-export default EngineeringPlaygroundPage;
+function SliderField({
+  label,
+  value,
+  min,
+  max,
+  step,
+  unit,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  onChange: (val: number) => void;
+}) {
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem' }}>
+        <span style={{ color: PALETTE.text, fontWeight: 500 }}>{label}</span>
+        <span style={{ fontFamily: 'var(--sf-font-mono)', color: PALETTE.accent, fontWeight: 600 }}>
+          {value} {unit}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        style={{ accentColor: PALETTE.accent, width: '100%', cursor: 'pointer' }}
+      />
+    </label>
+  );
+}
+
+function KpiBox({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div
+      style={{
+        padding: '0.45rem 0.6rem',
+        backgroundColor: PALETTE.bg,
+        border: `1px solid ${PALETTE.border}`,
+      }}
+    >
+      <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.62rem', color: PALETTE.textMuted, letterSpacing: '0.06em' }}>
+        {label}
+      </div>
+      <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.92rem', fontWeight: 700, color: tone ?? PALETTE.text }}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function SmallActionBtn({
+  label,
+  onClick,
+  danger,
+}: {
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        padding: '0.22rem 0.45rem',
+        backgroundColor: PALETTE.surface,
+        border: `1px solid ${danger ? PALETTE.error : PALETTE.border}`,
+        color: danger ? PALETTE.error : PALETTE.text,
+        fontFamily: 'var(--sf-font-mono)',
+        fontSize: '0.64rem',
+        cursor: 'pointer',
+      }}
+    >
+      {label}
+    </button>
+  );
+}

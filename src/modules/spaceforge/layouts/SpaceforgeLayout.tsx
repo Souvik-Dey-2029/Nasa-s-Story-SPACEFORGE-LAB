@@ -37,8 +37,10 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
     onNavigate(id);
   };
 
+  const isPlayground = activeRoute === 'playground';
+
   return (
-    <div className="sf-shell">
+    <div className={`sf-shell ${isPlayground ? 'sf-shell--playground' : ''}`}>
       <header className="sf-topbar" role="banner">
         <div className="sf-topbar-inner">
           <div className="sf-brand-group">
@@ -124,20 +126,22 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
         )}
       </header>
 
-      <main className="sf-main" role="main">
+      <main className={`sf-main ${isPlayground ? 'sf-main--playground' : ''}`} role="main">
         {children}
       </main>
 
-      <footer className="sf-footer">
-        <div className="sf-footer-inner">
-          <span>
-            <strong>SPACEFORGE LAB</strong> — Educational aerospace engineering &amp; simulation platform. Not certified spacecraft operations software.
-          </span>
-          <span>
-            3D hardware models sourced from NASA 3D Resources (public domain / NASA media usage guidelines). No NASA endorsement implied.
-          </span>
-        </div>
-      </footer>
+      {!isPlayground && (
+        <footer className="sf-footer">
+          <div className="sf-footer-inner">
+            <span>
+              <strong>SPACEFORGE LAB</strong> — Educational aerospace engineering &amp; simulation platform. Not certified spacecraft operations software.
+            </span>
+            <span>
+              3D hardware models sourced from NASA 3D Resources (public domain / NASA media usage guidelines). No NASA endorsement implied.
+            </span>
+          </div>
+        </footer>
+      )}
     </div>
   );
 };

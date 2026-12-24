@@ -188,6 +188,55 @@ export const HARDWARE_CATALOG: HardwareItem[] = [
     modelFile: 'voyager.glb',
   },
   {
+    id: 'kepler',
+    name: 'Kepler Space Telescope',
+    mission: 'Discovery 10',
+    category: 'Deep Space',
+    year: 2009,
+    organization: 'NASA / Ames',
+    description:
+      'Earth-trailing heliocentric exoplanet hunter that surveyed over 530,000 stars using a 0.95m Schmidt photometer.',
+    attribution: 'Sourced from NASA 3D Resources. NASA does not endorse SPACEFORGE.',
+    specs: [
+      { label: 'Orbit', value: 'Earth-trailing Heliocentric' },
+      { label: 'Aperture', value: '0.95m Schmidt Telescope' },
+      { label: 'Power', value: '1,100W Solar Array' },
+    ],
+    modelFile: 'kepler.glb',
+  },
+  {
+    id: 'aqua',
+    name: 'Aqua Earth Observing Satellite',
+    mission: 'EOS PM-1',
+    category: 'Orbital',
+    year: 2002,
+    organization: 'NASA / GSFC',
+    description:
+      'Sun-synchronous polar-orbiting spacecraft studying Earth’s water cycle, precipitation, and atmospheric temperature.',
+    attribution: 'Sourced from NASA 3D Resources. NASA does not endorse SPACEFORGE.',
+    specs: [
+      { label: 'Orbit', value: '705 km Sun-Synchronous LEO' },
+      { label: 'Instruments', value: 'AIRS, AMSU, CERES, MODIS' },
+    ],
+    modelFile: 'aqua.glb',
+  },
+  {
+    id: 'dsn-70m-dish',
+    name: 'Deep Space Network 70m Dish',
+    mission: 'DSN-70',
+    category: 'Deep Space',
+    year: 1966,
+    organization: 'NASA / JPL',
+    description:
+      '70-meter parabolic Cassegrain antenna providing high-gain S/X/Ka-band telemetry and command links to deep-space missions.',
+    attribution: 'Sourced from NASA 3D Resources. NASA does not endorse SPACEFORGE.',
+    specs: [
+      { label: 'Diameter', value: '70 meters' },
+      { label: 'Bands', value: 'S, X, Ka-band' },
+    ],
+    modelFile: 'dsn-70m-dish.glb',
+  },
+  {
     id: 'cassini',
     name: 'Cassini-Huygens',
     mission: 'Cassini',

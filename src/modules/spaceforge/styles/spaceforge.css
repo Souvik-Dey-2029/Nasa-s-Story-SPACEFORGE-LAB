@@ -152,6 +152,32 @@
   padding: 28px var(--sf-gutter) 56px;
 }
 
+.sf-main--playground {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  background: #E9E6DF;
+}
+
+@media (max-width: 1023px) {
+  .sf-playground-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .sf-shell--playground {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .sf-main--playground {
+    height: calc(100dvh - 65px);
+    overflow: hidden;
+  }
+}
+
 .sf-footer {
   border-top: 1px solid var(--sf-border);
   background: var(--sf-surface);

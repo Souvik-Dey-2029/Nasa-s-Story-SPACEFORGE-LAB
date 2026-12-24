@@ -5,6 +5,7 @@ export const MODEL_ASSETS: Record<string, number> = {
   'dsn-70m-dish.glb': require('../assets/models/dsn-70m-dish.glb'),
   'insight.glb': require('../assets/models/insight.glb'),
   'iss.glb': require('../assets/models/iss.glb'),
+  'kepler.glb': require('../assets/models/kepler.glb'),
   'lunar-module.glb': require('../assets/models/lunar-module.glb'),
   'opportunity.glb': require('../assets/models/opportunity.glb'),
   'pathfinder_airbags.glb': require('../assets/models/pathfinder_airbags.glb'),
