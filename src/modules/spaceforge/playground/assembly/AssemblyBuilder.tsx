@@ -2,11 +2,16 @@ import React from 'react';
 import * as THREE from 'three';
 import type {
   ApolloLMAssemblyConfig,
+  ApolloSoyuzAssemblyConfig,
+  AquaAssemblyConfig,
   AssemblySubsystem,
+  DsnDishAssemblyConfig,
   InsightAssemblyConfig,
   ISSAssemblyConfig,
+  KeplerAssemblyConfig,
   OpportunityAssemblyConfig,
   SpacecraftAssemblyConfig,
+  VoyagerAssemblyConfig,
 } from './ComponentLibrary';
 import { getOpportunityWheelMounts } from './AssemblyTransforms';
 
@@ -75,7 +80,19 @@ export const AssemblyBuilder: React.FC<AssemblyBuilderProps> = ({
       />
     );
   }
-  return null;
+  if (config.spacecraftId === 'voyager') {
+    return <VoyagerAssembly3D data={config.data} selected={selectedSubsystem} onSelect={onSelectSubsystem} />;
+  }
+  if (config.spacecraftId === 'kepler') {
+    return <KeplerAssembly3D data={config.data} selected={selectedSubsystem} onSelect={onSelectSubsystem} />;
+  }
+  if (config.spacecraftId === 'aqua') {
+    return <AquaAssembly3D data={config.data} selected={selectedSubsystem} onSelect={onSelectSubsystem} />;
+  }
+  if (config.spacecraftId === 'apollo-soyuz') {
+    return <ApolloSoyuzAssembly3D data={config.data} selected={selectedSubsystem} onSelect={onSelectSubsystem} />;
+  }
+  return <DsnDishAssembly3D data={config.data} selected={selectedSubsystem} onSelect={onSelectSubsystem} />;
 };
 
 /* ============================================================================
@@ -640,6 +657,207 @@ const ISSAssembly3D: React.FC<{
           <meshStandardMaterial color="#F5F2EB" roughness={0.3} metalness={0.35} />
         </mesh>
       ))}
+    </group>
+  );
+};
+
+/* ============================================================================
+ * 05. VOYAGER INTERSTELLAR PROBE (3 MHW-RTGs + 3.7m HGA + Scan Platform)
+ * ============================================================================ */
+const VoyagerAssembly3D: React.FC<{
+  data: VoyagerAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const errRad = (data.hgaPointingErrorDeg * Math.PI) / 180;
+  return (
+    <group rotation={[0, errRad * 4, 0]}>
+      {/* Decagonal Bus */}
+      <mesh position={[0, 0.4, 0]} onClick={(e) => { e.stopPropagation(); onSelect('structure'); }}>
+        <cylinderGeometry args={[0.45, 0.45, 0.25, 10]} />
+        <meshStandardMaterial color="#2A2F36" metalness={0.5} roughness={0.4} {...highlightProps(selected === 'structure')} />
+      </mesh>
+      {/* 3.7m High-Gain Antenna Dish */}
+      <mesh position={[0, 0.65, 0]} onClick={(e) => { e.stopPropagation(); onSelect('comms'); }}>
+        <cylinderGeometry args={[0.92, 0.18, 0.22, 32]} />
+        <meshStandardMaterial color="#E6E1D6" metalness={0.3} roughness={0.5} {...highlightProps(selected === 'comms')} />
+      </mesh>
+      {/* 3 MHW-RTGs on Boom */}
+      <group position={[0.85, 0.25, 0]} rotation={[0, 0, -0.25]} onClick={(e) => { e.stopPropagation(); onSelect('power'); }}>
+        <mesh position={[-0.35, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.03, 0.03, 0.7, 8]} />
+          <meshStandardMaterial color="#777" metalness={0.6} roughness={0.4} />
+        </mesh>
+        {[-0.12, 0, 0.12].map((zOff, i) => (
+          <mesh key={i} position={[0.1, 0, zOff]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.055, 0.055, 0.28, 12]} />
+            <meshStandardMaterial color="#C76A3B" metalness={0.4} roughness={0.5} {...highlightProps(selected === 'power')} />
+          </mesh>
+        ))}
+      </group>
+      {/* Science Scan Platform */}
+      <group position={[-0.75, 0.3, 0]} onClick={(e) => { e.stopPropagation(); onSelect('science'); }}>
+        <mesh position={[0.3, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.6, 8]} />
+          <meshStandardMaterial color="#888" />
+        </mesh>
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[0.24, 0.18, 0.24]} />
+          <meshStandardMaterial color={data.activeInstruments >= 4 ? '#3B82F6' : '#64748B'} {...highlightProps(selected === 'science')} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+/* ============================================================================
+ * 06. KEPLER SPACE TELESCOPE (0.95m Photometer + 4 Reaction Wheel Markers)
+ * ============================================================================ */
+const KeplerAssembly3D: React.FC<{
+  data: KeplerAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const tiltRad = data.failedWheelCount >= 2 ? 0.14 : 0;
+  return (
+    <group rotation={[0, 0, tiltRad]}>
+      {/* Hexagonal Spacecraft Bus */}
+      <mesh position={[0, 0.2, 0]} onClick={(e) => { e.stopPropagation(); onSelect('structure'); }}>
+        <cylinderGeometry args={[0.52, 0.52, 0.35, 6]} />
+        <meshStandardMaterial color="#2E3440" metalness={0.5} roughness={0.4} {...highlightProps(selected === 'structure')} />
+      </mesh>
+      {/* 0.95m Schmidt Photometer Barrel */}
+      <mesh position={[0, 0.72, 0]} onClick={(e) => { e.stopPropagation(); onSelect('science'); }}>
+        <cylinderGeometry args={[0.36, 0.38, 0.75, 24]} />
+        <meshStandardMaterial color="#D8DEE9" metalness={0.3} roughness={0.4} {...highlightProps(selected === 'science')} />
+      </mesh>
+      {/* Sunshield */}
+      <mesh position={[0.42, 0.65, 0]} rotation={[0, 0, 0.15]} onClick={(e) => { e.stopPropagation(); onSelect('power'); }}>
+        <boxGeometry args={[0.04, 0.9, 0.75]} />
+        <meshStandardMaterial color="#1E3A8A" metalness={0.6} roughness={0.3} {...highlightProps(selected === 'power')} />
+      </mesh>
+      {/* 4 Reaction Wheel Status Markers */}
+      {[0, 1, 2, 3].map((idx) => {
+        const angle = (idx * Math.PI) / 2;
+        const failed = idx < data.failedWheelCount;
+        return (
+          <mesh
+            key={idx}
+            position={[Math.cos(angle) * 0.45, 0.2, Math.sin(angle) * 0.45]}
+            onClick={(e) => { e.stopPropagation(); onSelect('attitude'); }}
+          >
+            <cylinderGeometry args={[0.07, 0.07, 0.06, 16]} />
+            <meshStandardMaterial color={failed ? '#DC2626' : '#16A34A'} emissive={failed ? '#DC2626' : '#000000'} emissiveIntensity={failed ? 0.4 : 0} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+/* ============================================================================
+ * 07. AQUA EARTH OBSERVATION SATELLITE (Bus + Solar Wing + 6 Instruments)
+ * ============================================================================ */
+const AquaAssembly3D: React.FC<{
+  data: AquaAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const incRad = ((data.inclinationDeg - 98.2) * Math.PI) / 180;
+  const wingLen = Math.max(0.8, data.solarArrayAreaM2 * 0.07);
+  return (
+    <group rotation={[incRad, 0, 0]}>
+      {/* Main Bus */}
+      <mesh position={[0, 0.45, 0]} onClick={(e) => { e.stopPropagation(); onSelect('structure'); }}>
+        <boxGeometry args={[0.55, 0.45, 0.95]} />
+        <meshStandardMaterial color="#CBD5E1" metalness={0.4} roughness={0.4} {...highlightProps(selected === 'structure')} />
+      </mesh>
+      {/* Solar Array Wing */}
+      <mesh position={[0.4 + wingLen / 2, 0.45, 0]} onClick={(e) => { e.stopPropagation(); onSelect('power'); }}>
+        <boxGeometry args={[wingLen, 0.03, 0.55]} />
+        <meshStandardMaterial color="#1D4ED8" metalness={0.6} roughness={0.3} {...highlightProps(selected === 'power')} />
+      </mesh>
+      {/* 6 Instrument Indicators */}
+      {Array.from({ length: 6 }, (_, i) => {
+        const active = i < data.activeInstruments;
+        return (
+          <mesh
+            key={i}
+            position={[-0.2 + (i % 3) * 0.2, 0.18, -0.25 + Math.floor(i / 3) * 0.5]}
+            onClick={(e) => { e.stopPropagation(); onSelect('science'); }}
+          >
+            <boxGeometry args={[0.14, 0.1, 0.18]} />
+            <meshStandardMaterial color={active ? '#0EA5E9' : '#475569'} />
+          </mesh>
+        );
+      })}
+    </group>
+  );
+};
+
+/* ============================================================================
+ * 08. APOLLO–SOYUZ TEST PROJECT (Apollo CSM + APDS Docking Module + Soyuz)
+ * ============================================================================ */
+const ApolloSoyuzAssembly3D: React.FC<{
+  data: ApolloSoyuzAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const captured = data.closingVelocityMS <= 0.3 && data.lateralOffsetM <= 0.25 && data.angularMisalignmentDeg <= 7;
+  const offsetScale = data.lateralOffsetM * 1.2;
+  const angleRad = (data.angularMisalignmentDeg * Math.PI) / 180;
+  return (
+    <group>
+      {/* Apollo CSM */}
+      <mesh position={[-0.75, 0.45, 0]} rotation={[0, 0, Math.PI / 2]} onClick={(e) => { e.stopPropagation(); onSelect('structure'); }}>
+        <cylinderGeometry args={[0.32, 0.32, 0.75, 20]} />
+        <meshStandardMaterial color="#D1D5DB" metalness={0.5} roughness={0.35} />
+      </mesh>
+      {/* APDS Docking Module */}
+      <mesh position={[-0.18, 0.45, 0]} rotation={[0, 0, Math.PI / 2]} onClick={(e) => { e.stopPropagation(); onSelect('docking'); }}>
+        <cylinderGeometry args={[0.2, 0.2, 0.36, 16]} />
+        <meshStandardMaterial color={captured ? '#16A34A' : '#DC2626'} {...highlightProps(selected === 'docking')} />
+      </mesh>
+      {/* Soyuz 7K-TM (with relative offset & misalignment) */}
+      <group position={[0.58, 0.45 + offsetScale, 0]} rotation={[0, 0, angleRad]}>
+        <mesh rotation={[0, 0, Math.PI / 2]} onClick={(e) => { e.stopPropagation(); onSelect('structure'); }}>
+          <cylinderGeometry args={[0.26, 0.26, 0.7, 18]} />
+          <meshStandardMaterial color="#374151" metalness={0.4} roughness={0.5} />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+/* ============================================================================
+ * 09. DEEP SPACE NETWORK 70-METRE DISH (Azimuth/Elevation Cassegrain)
+ * ============================================================================ */
+const DsnDishAssembly3D: React.FC<{
+  data: DsnDishAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const azRad = (data.azimuthDeg * Math.PI) / 180;
+  const elRad = ((90 - data.elevationDeg) * Math.PI) / 180;
+  return (
+    <group rotation={[0, azRad, 0]}>
+      {/* Concrete Pedestal */}
+      <mesh position={[0, 0.25, 0]} onClick={(e) => { e.stopPropagation(); onSelect('structure'); }}>
+        <cylinderGeometry args={[0.35, 0.45, 0.5, 16]} />
+        <meshStandardMaterial color="#9CA3AF" roughness={0.8} />
+      </mesh>
+      {/* Tilting Reflector Assembly */}
+      <group position={[0, 0.55, 0]} rotation={[elRad, 0, 0]}>
+        <mesh onClick={(e) => { e.stopPropagation(); onSelect('comms'); }}>
+          <cylinderGeometry args={[1.05, 0.22, 0.28, 32]} />
+          <meshStandardMaterial color="#F3F4F6" metalness={0.3} roughness={0.4} {...highlightProps(selected === 'comms')} />
+        </mesh>
+        {/* Subreflector */}
+        <mesh position={[0, 0.65, 0]}>
+          <cylinderGeometry args={[0.14, 0.08, 0.08, 16]} />
+          <meshStandardMaterial color="#C76A3B" metalness={0.5} roughness={0.4} />
+        </mesh>
+      </group>
     </group>
   );
 };

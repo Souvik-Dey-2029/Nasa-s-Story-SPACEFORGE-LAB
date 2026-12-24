@@ -305,6 +305,12 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
   };
 
   const handleLoadExperiment = (rec: ExperimentRecord) => {
+    const matchedCraft = SPACECRAFT_CATALOG.find(
+      (c) => c.name === (rec as { spacecraft?: string }).spacecraft || rec.title.startsWith(c.name)
+    );
+    if (matchedCraft) {
+      setSelectedCraft(matchedCraft);
+    }
     setSolarPowerW(rec.config.solarPanelRatedW);
     setSunlightHours(rec.config.effectiveSunlightHours);
     setBatteryWh(rec.config.batteryCapacityWh);
@@ -1398,6 +1404,287 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                       }
                     />
                   </div>
+                </div>
+              )}
+
+              {assemblyConfig.spacecraftId === 'spirit' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <SliderField
+                    label="Winter Slope Tilt"
+                    value={assemblyConfig.data.winterTiltDeg}
+                    min={0}
+                    max={25}
+                    step={1}
+                    unit="°"
+                    onChange={(v: number) =>
+                      setAssemblyConfig((p) =>
+                        p.spacecraftId === 'spirit' ? { ...p, data: { ...p.data, winterTiltDeg: v } } : p
+                      )
+                    }
+                  />
+                  <div style={{ display: 'flex', gap: '0.45rem' }}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'spirit'
+                            ? { ...p, data: { ...p.data, disabledWheelIndex: p.data.disabledWheelIndex === 1 ? null : 1 } }
+                            : p
+                        )
+                      }
+                      style={{
+                        flex: 1,
+                        padding: '0.45rem',
+                        fontSize: '0.65rem',
+                        fontFamily: "'IBM Plex Mono', monospace",
+                        fontWeight: 700,
+                        backgroundColor: assemblyConfig.data.disabledWheelIndex === 1 ? PALETTE.error : PALETTE.bg,
+                        color: assemblyConfig.data.disabledWheelIndex === 1 ? '#FFF' : PALETTE.text,
+                        border: `1px solid ${PALETTE.border}`,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {assemblyConfig.data.disabledWheelIndex === 1 ? 'RF WHEEL: FAILED' : 'RF WHEEL: HEALTHY'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'spirit'
+                            ? { ...p, data: { ...p.data, reverseDriveMode: !p.data.reverseDriveMode } }
+                            : p
+                        )
+                      }
+                      style={{
+                        flex: 1,
+                        padding: '0.45rem',
+                        fontSize: '0.65rem',
+                        fontFamily: "'IBM Plex Mono', monospace",
+                        fontWeight: 700,
+                        backgroundColor: assemblyConfig.data.reverseDriveMode ? PALETTE.accent : PALETTE.bg,
+                        color: assemblyConfig.data.reverseDriveMode ? PALETTE.surface : PALETTE.text,
+                        border: `1px solid ${PALETTE.border}`,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {assemblyConfig.data.reverseDriveMode ? 'REVERSE RECOVERY: ON' : 'FORWARD DRIVE'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {assemblyConfig.spacecraftId === 'voyager' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <SliderField
+                    label="Mission Elapsed Years"
+                    value={assemblyConfig.data.missionYears}
+                    min={0}
+                    max={55}
+                    step={1}
+                    unit=" yr"
+                    onChange={(v: number) =>
+                      setAssemblyConfig((p) =>
+                        p.spacecraftId === 'voyager' ? { ...p, data: { ...p.data, missionYears: v } } : p
+                      )
+                    }
+                  />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <SliderField
+                      label="Active Instruments"
+                      value={assemblyConfig.data.activeInstruments}
+                      min={1}
+                      max={10}
+                      step={1}
+                      unit=""
+                      onChange={(v: number) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'voyager' ? { ...p, data: { ...p.data, activeInstruments: v } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="HGA Pointing Error"
+                      value={assemblyConfig.data.hgaPointingErrorDeg}
+                      min={0}
+                      max={1.5}
+                      step={0.05}
+                      unit="°"
+                      onChange={(v: number) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'voyager' ? { ...p, data: { ...p.data, hgaPointingErrorDeg: v } } : p
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {assemblyConfig.spacecraftId === 'kepler' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <SliderField
+                    label="Failed Reaction Wheels"
+                    value={assemblyConfig.data.failedWheelCount}
+                    min={0}
+                    max={2}
+                    step={1}
+                    unit=""
+                    onChange={(v: number) =>
+                      setAssemblyConfig((p) =>
+                        p.spacecraftId === 'kepler' ? { ...p, data: { ...p.data, failedWheelCount: v as 0 | 1 | 2 } } : p
+                      )
+                    }
+                  />
+                  <SliderField
+                    label="SRP Disturbance (µN·m)"
+                    value={Math.round(assemblyConfig.data.solarPressureTorqueNm * 1e6)}
+                    min={5}
+                    max={40}
+                    step={5}
+                    unit=" µN·m"
+                    onChange={(v: number) =>
+                      setAssemblyConfig((p) =>
+                        p.spacecraftId === 'kepler' ? { ...p, data: { ...p.data, solarPressureTorqueNm: v * 1e-6 } } : p
+                      )
+                    }
+                  />
+                </div>
+              )}
+
+              {assemblyConfig.spacecraftId === 'aqua' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <SliderField
+                      label="Orbital Altitude"
+                      value={assemblyConfig.data.altitudeKm}
+                      min={400}
+                      max={1000}
+                      step={10}
+                      unit=" km"
+                      onChange={(v: number) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'aqua' ? { ...p, data: { ...p.data, altitudeKm: v } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="Inclination"
+                      value={assemblyConfig.data.inclinationDeg}
+                      min={90}
+                      max={105}
+                      step={0.2}
+                      unit="°"
+                      onChange={(v: number) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'aqua' ? { ...p, data: { ...p.data, inclinationDeg: v } } : p
+                        )
+                      }
+                    />
+                  </div>
+                  <SliderField
+                    label="Active Instruments"
+                    value={assemblyConfig.data.activeInstruments}
+                    min={1}
+                    max={6}
+                    step={1}
+                    unit="/6"
+                    onChange={(v: number) =>
+                      setAssemblyConfig((p) =>
+                        p.spacecraftId === 'aqua' ? { ...p, data: { ...p.data, activeInstruments: v } } : p
+                      )
+                    }
+                  />
+                </div>
+              )}
+
+              {assemblyConfig.spacecraftId === 'apollo-soyuz' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <SliderField
+                    label="Closing Velocity"
+                    value={assemblyConfig.data.closingVelocityMS}
+                    min={0.05}
+                    max={0.5}
+                    step={0.05}
+                    unit=" m/s"
+                    onChange={(v: number) =>
+                      setAssemblyConfig((p) =>
+                        p.spacecraftId === 'apollo-soyuz' ? { ...p, data: { ...p.data, closingVelocityMS: v } } : p
+                      )
+                    }
+                  />
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <SliderField
+                      label="Lateral Offset"
+                      value={assemblyConfig.data.lateralOffsetM}
+                      min={0}
+                      max={0.45}
+                      step={0.05}
+                      unit=" m"
+                      onChange={(v: number) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'apollo-soyuz' ? { ...p, data: { ...p.data, lateralOffsetM: v } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="Angular Error"
+                      value={assemblyConfig.data.angularMisalignmentDeg}
+                      min={0}
+                      max={12}
+                      step={0.5}
+                      unit="°"
+                      onChange={(v: number) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'apollo-soyuz' ? { ...p, data: { ...p.data, angularMisalignmentDeg: v } } : p
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {assemblyConfig.spacecraftId === 'dsn-70m-dish' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <SliderField
+                      label="Azimuth"
+                      value={assemblyConfig.data.azimuthDeg}
+                      min={0}
+                      max={360}
+                      step={5}
+                      unit="°"
+                      onChange={(v: number) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'dsn-70m-dish' ? { ...p, data: { ...p.data, azimuthDeg: v } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="Elevation"
+                      value={assemblyConfig.data.elevationDeg}
+                      min={6}
+                      max={88}
+                      step={2}
+                      unit="°"
+                      onChange={(v: number) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'dsn-70m-dish' ? { ...p, data: { ...p.data, elevationDeg: v } } : p
+                        )
+                      }
+                    />
+                  </div>
+                  <SliderField
+                    label="Surface Error (RMS)"
+                    value={assemblyConfig.data.surfaceErrorMm}
+                    min={0.2}
+                    max={3.0}
+                    step={0.1}
+                    unit=" mm"
+                    onChange={(v: number) =>
+                      setAssemblyConfig((p) =>
+                        p.spacecraftId === 'dsn-70m-dish' ? { ...p, data: { ...p.data, surfaceErrorMm: v } } : p
+                      )
+                    }
+                  />
                 </div>
               )}
 
