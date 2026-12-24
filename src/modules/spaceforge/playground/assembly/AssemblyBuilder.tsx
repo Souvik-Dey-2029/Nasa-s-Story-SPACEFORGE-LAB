@@ -1,0 +1,626 @@
+import React from 'react';
+import * as THREE from 'three';
+import type {
+  ApolloLMAssemblyConfig,
+  AssemblySubsystem,
+  InsightAssemblyConfig,
+  ISSAssemblyConfig,
+  OpportunityAssemblyConfig,
+  SpacecraftAssemblyConfig,
+} from './ComponentLibrary';
+import { getOpportunityWheelMounts } from './AssemblyTransforms';
+
+interface AssemblyBuilderProps {
+  config: SpacecraftAssemblyConfig;
+  selectedSubsystem: AssemblySubsystem | null;
+  onSelectSubsystem: (sub: AssemblySubsystem) => void;
+}
+
+const HL_COLOR = '#C76A3B';
+
+function highlightProps(active: boolean) {
+  return active ? { emissive: HL_COLOR, emissiveIntensity: 0.35 } : {};
+}
+
+export const AssemblyBuilder: React.FC<AssemblyBuilderProps> = ({
+  config,
+  selectedSubsystem,
+  onSelectSubsystem,
+}) => {
+  if (config.spacecraftId === 'opportunity') {
+    return (
+      <OpportunityAssembly3D
+        data={config.data}
+        selected={selectedSubsystem}
+        onSelect={onSelectSubsystem}
+      />
+    );
+  }
+  if (config.spacecraftId === 'insight') {
+    return (
+      <InsightAssembly3D
+        data={config.data}
+        selected={selectedSubsystem}
+        onSelect={onSelectSubsystem}
+      />
+    );
+  }
+  if (config.spacecraftId === 'apollo-lm') {
+    return (
+      <ApolloLMAssembly3D
+        data={config.data}
+        selected={selectedSubsystem}
+        onSelect={onSelectSubsystem}
+      />
+    );
+  }
+  return (
+    <ISSAssembly3D
+      data={config.data}
+      selected={selectedSubsystem}
+      onSelect={onSelectSubsystem}
+    />
+  );
+};
+
+/* ============================================================================
+ * 01. OPPORTUNITY MARS ROVER (4-Wheel vs 6-Wheel Rocker-Bogie Assembly)
+ * ============================================================================ */
+const OpportunityAssembly3D: React.FC<{
+  data: OpportunityAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const wheelMounts = getOpportunityWheelMounts(data);
+  const deckY = data.wheelRadiusM * 2 + 0.16;
+  const wingWidth = Math.max(0.55, data.solarAreaM2 * 0.42);
+  const deployRad = (data.solarDeployDeg * Math.PI) / 180;
+
+  return (
+    <group>
+      {/* Warm Electronics Box (Chassis) */}
+      <mesh
+        position={[0, deckY, 0]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('structure');
+        }}
+      >
+        <boxGeometry args={[0.64, 0.24, 0.86]} />
+        <meshStandardMaterial
+          color="#C9A35E"
+          roughness={0.38}
+          metalness={0.65}
+          {...highlightProps(selected === 'structure')}
+        />
+      </mesh>
+
+      {/* Top Equipment Deck */}
+      <mesh position={[0, deckY + 0.13, 0]}>
+        <boxGeometry args={[0.7, 0.03, 0.92]} />
+        <meshStandardMaterial color="#3B3A36" roughness={0.6} metalness={0.4} />
+      </mesh>
+
+      {/* Mobility: Real Wheels (Tire + Rim + Hub) + Suspension Arms */}
+      <group
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('mobility');
+        }}
+      >
+        {wheelMounts.map((wm) => (
+          <group key={wm.id}>
+            {/* Wheel Assembly */}
+            <group position={wm.position}>
+              {/* Outer Tire */}
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry
+                  args={[data.wheelRadiusM, data.wheelRadiusM, data.wheelWidthM, 24]}
+                />
+                <meshStandardMaterial
+                  color="#2A2926"
+                  roughness={0.78}
+                  metalness={0.3}
+                  {...highlightProps(selected === 'mobility')}
+                />
+              </mesh>
+              {/* Inner Rim */}
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry
+                  args={[
+                    data.wheelRadiusM * 0.62,
+                    data.wheelRadiusM * 0.62,
+                    data.wheelWidthM + 0.01,
+                    16,
+                  ]}
+                />
+                <meshStandardMaterial color="#B89453" roughness={0.35} metalness={0.7} />
+              </mesh>
+              {/* Cleats / Treads */}
+              {data.treadType !== 'mesh' &&
+                [0, 1, 2, 3, 4, 5].map((t) => {
+                  const angle = (t / 6) * Math.PI * 2;
+                  return (
+                    <mesh
+                      key={t}
+                      position={[
+                        0,
+                        Math.sin(angle) * data.wheelRadiusM,
+                        Math.cos(angle) * data.wheelRadiusM,
+                      ]}
+                      rotation={[angle, 0, 0]}
+                    >
+                      <boxGeometry args={[data.wheelWidthM * 0.92, 0.012, 0.018]} />
+                      <meshStandardMaterial color="#4A4741" roughness={0.7} metalness={0.4} />
+                    </mesh>
+                  );
+                })}
+            </group>
+
+            {/* Suspension Strut connecting wheel hub to chassis */}
+            <mesh
+              position={[
+                wm.position[0] * 0.68,
+                (wm.position[1] + deckY) * 0.5,
+                wm.position[2] * 0.72,
+              ]}
+              rotation={[
+                wm.position[2] * 0.35,
+                0,
+                wm.side * -0.45,
+              ]}
+            >
+              <cylinderGeometry args={[0.022, 0.022, 0.38, 10]} />
+              <meshStandardMaterial
+                color="#8A857C"
+                roughness={0.45}
+                metalness={0.6}
+                {...highlightProps(selected === 'mobility')}
+              />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Power: Segmented Solar Array Wings with Support Frames */}
+      <group
+        position={[0, deckY + 0.15, -0.04]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('power');
+        }}
+      >
+        {([-1, 1] as const).map((side) => (
+          <group
+            key={side}
+            position={[side * 0.35, 0, 0]}
+            rotation={[0, 0, side * -deployRad]}
+          >
+            {/* Support Frame */}
+            <mesh position={[side * (wingWidth * 0.5), 0, 0]}>
+              <boxGeometry args={[wingWidth, 0.022, 0.72]} />
+              <meshStandardMaterial
+                color="#3A3834"
+                roughness={0.5}
+                metalness={0.6}
+                {...highlightProps(selected === 'power')}
+              />
+            </mesh>
+            {/* Photovoltaic Cell Surface */}
+            <mesh position={[side * (wingWidth * 0.5), 0.015, 0]}>
+              <boxGeometry args={[wingWidth * 0.94, 0.008, 0.66]} />
+              <meshStandardMaterial
+                color="#1E324A"
+                roughness={0.22}
+                metalness={0.78}
+                {...highlightProps(selected === 'power')}
+              />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Science: Pancam Mast & Instrument Head */}
+      <group
+        position={[0.16, deckY + 0.15, 0.28]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('science');
+        }}
+      >
+        <mesh position={[0, data.mastHeightM * 0.5, 0]}>
+          <cylinderGeometry args={[0.026, 0.032, data.mastHeightM, 12]} />
+          <meshStandardMaterial
+            color="#D4D0C7"
+            roughness={0.4}
+            metalness={0.6}
+            {...highlightProps(selected === 'science')}
+          />
+        </mesh>
+        {/* Pancam / Spectrometer Head */}
+        <mesh position={[0, data.mastHeightM + 0.05, 0]}>
+          <boxGeometry
+            args={[
+              data.scienceInstrument === 'spectrometer-suite' ? 0.28 : 0.2,
+              0.1,
+              0.12,
+            ]}
+          />
+          <meshStandardMaterial
+            color="#F5F2EB"
+            roughness={0.35}
+            metalness={0.4}
+            {...highlightProps(selected === 'science')}
+          />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
+/* ============================================================================
+ * 02. INSIGHT MARS LANDER
+ * ============================================================================ */
+const InsightAssembly3D: React.FC<{
+  data: InsightAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const deckY = 0.52;
+  const fanRadius = data.solarDiameterM * 0.42;
+  const fanAngle = (data.solarDeployDeg * Math.PI) / 180;
+
+  return (
+    <group>
+      {/* Lander Deck */}
+      <mesh
+        position={[0, deckY, 0]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('structure');
+        }}
+      >
+        <cylinderGeometry args={[0.62, 0.56, 0.2, 8]} />
+        <meshStandardMaterial
+          color="#C9A35E"
+          roughness={0.4}
+          metalness={0.65}
+          {...highlightProps(selected === 'structure')}
+        />
+      </mesh>
+
+      {/* 3 Tripod Landing Legs */}
+      {[0, 1, 2].map((i) => {
+        const a = (i / 3) * Math.PI * 2;
+        return (
+          <group key={i} rotation={[0, a, 0]}>
+            <mesh position={[0.62, deckY * 0.5, 0]} rotation={[0, 0, -0.38]}>
+              <cylinderGeometry args={[0.028, 0.024, 0.62, 10]} />
+              <meshStandardMaterial color="#716D65" roughness={0.5} metalness={0.6} />
+            </mesh>
+            <mesh position={[0.74, 0.02, 0]}>
+              <cylinderGeometry args={[0.1, 0.12, 0.04, 16]} />
+              <meshStandardMaterial color="#3A3834" roughness={0.7} metalness={0.4} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Dual Circular Fan Solar Arrays */}
+      <group
+        position={[0, deckY + 0.04, 0]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('power');
+        }}
+      >
+        {([-1, 1] as const).map((side) => (
+          <mesh
+            key={side}
+            position={[side * (0.64 + fanRadius * 0.55), 0, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+          >
+            <cylinderGeometry args={[fanRadius, fanRadius, 0.02, 24, 1, false, 0, fanAngle]} />
+            <meshStandardMaterial
+              color="#1E324A"
+              roughness={0.22}
+              metalness={0.78}
+              {...highlightProps(selected === 'power')}
+            />
+          </mesh>
+        ))}
+      </group>
+
+      {/* SEIS Seismometer Dome */}
+      {data.seismometerInstalled && (
+        <mesh
+          position={[0.15, deckY + 0.2, 0.2]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect('science');
+          }}
+        >
+          <sphereGeometry args={[0.16, 20, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial
+            color="#E9E6DF"
+            roughness={0.35}
+            metalness={0.4}
+            {...highlightProps(selected === 'science')}
+          />
+        </mesh>
+      )}
+
+      {/* Robotic Deployment Arm */}
+      {data.roboticArmInstalled && (
+        <group
+          position={[-0.22, deckY + 0.12, 0.25]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect('science');
+          }}
+        >
+          <mesh position={[0, 0.18, 0.1]} rotation={[0.45, 0, 0]}>
+            <cylinderGeometry args={[0.024, 0.028, 0.42, 10]} />
+            <meshStandardMaterial
+              color="#B89453"
+              roughness={0.4}
+              metalness={0.6}
+              {...highlightProps(selected === 'science')}
+            />
+          </mesh>
+        </group>
+      )}
+
+      {/* Comms Antenna */}
+      <mesh
+        position={[-0.2, deckY + 0.25, -0.22]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('comms');
+        }}
+      >
+        {data.commsAntennaType === 'high-gain-dish' ? (
+          <coneGeometry args={[0.18, 0.12, 20, 1, true]} />
+        ) : (
+          <cylinderGeometry args={[0.025, 0.025, 0.34, 12]} />
+        )}
+        <meshStandardMaterial
+          color="#F5F2EB"
+          roughness={0.35}
+          metalness={0.5}
+          {...highlightProps(selected === 'comms')}
+        />
+      </mesh>
+    </group>
+  );
+};
+
+/* ============================================================================
+ * 03. APOLLO LUNAR MODULE
+ * ============================================================================ */
+const ApolloLMAssembly3D: React.FC<{
+  data: ApolloLMAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const descentY = 0.72;
+  const ascentY = data.descentStageInstalled ? 1.48 : 0.65;
+
+  return (
+    <group>
+      {/* Descent Stage */}
+      {data.descentStageInstalled && (
+        <group
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect('structure');
+          }}
+        >
+          <mesh position={[0, descentY, 0]}>
+            <cylinderGeometry args={[0.72, 0.72, 0.56, 8]} />
+            <meshStandardMaterial
+              color="#C89D4C"
+              roughness={0.32}
+              metalness={0.75}
+              {...highlightProps(selected === 'structure')}
+            />
+          </mesh>
+
+          {/* DPS Propulsion Nozzle */}
+          <mesh
+            position={[0, descentY - 0.42, 0]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect('propulsion');
+            }}
+          >
+            <coneGeometry
+              args={[
+                data.propulsionNozzle === 'dps-throttled-wide' ? 0.32 : 0.22,
+                0.38,
+                24,
+                1,
+                true,
+              ]}
+            />
+            <meshStandardMaterial
+              color="#3A3834"
+              roughness={0.45}
+              metalness={0.75}
+              side={THREE.DoubleSide}
+              {...highlightProps(selected === 'propulsion')}
+            />
+          </mesh>
+
+          {/* 4 or 6 Landing Legs + Footpads */}
+          <group
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect('mobility');
+            }}
+          >
+            {Array.from({ length: data.legCount }).map((_, i) => {
+              const angle = (i / data.legCount) * Math.PI * 2 + Math.PI / 4;
+              const padRadius = data.footpadDiameterM * 0.18;
+              return (
+                <group key={i} rotation={[0, angle, 0]}>
+                  <mesh position={[0.82, descentY * 0.55, 0]} rotation={[0, 0, -0.45]}>
+                    <cylinderGeometry args={[0.032, 0.026, 0.88, 10]} />
+                    <meshStandardMaterial
+                      color="#B89453"
+                      roughness={0.4}
+                      metalness={0.65}
+                      {...highlightProps(selected === 'mobility')}
+                    />
+                  </mesh>
+                  <mesh position={[1.02, 0.02, 0]}>
+                    <cylinderGeometry args={[padRadius, padRadius * 1.1, 0.04, 18]} />
+                    <meshStandardMaterial
+                      color="#C89D4C"
+                      roughness={0.45}
+                      metalness={0.6}
+                      {...highlightProps(selected === 'mobility')}
+                    />
+                  </mesh>
+                </group>
+              );
+            })}
+          </group>
+        </group>
+      )}
+
+      {/* Ascent Stage */}
+      {data.ascentStageInstalled && (
+        <group
+          position={[0, ascentY, 0]}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect('science');
+          }}
+        >
+          <mesh>
+            <boxGeometry args={[0.86, 0.68, 0.82]} />
+            <meshStandardMaterial
+              color="#D4D0C7"
+              roughness={0.45}
+              metalness={0.45}
+              {...highlightProps(selected === 'science')}
+            />
+          </mesh>
+          {/* S-Band Steerable Dish */}
+          <mesh
+            position={[0.35, 0.45, 0.25]}
+            rotation={[0.5, 0, 0]}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect('comms');
+            }}
+          >
+            <coneGeometry args={[0.16, 0.1, 20, 1, true]} />
+            <meshStandardMaterial
+              color="#F5F2EB"
+              roughness={0.3}
+              metalness={0.5}
+              {...highlightProps(selected === 'comms')}
+            />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+};
+
+/* ============================================================================
+ * 04. INTERNATIONAL SPACE STATION
+ * ============================================================================ */
+const ISSAssembly3D: React.FC<{
+  data: ISSAssemblyConfig;
+  selected: AssemblySubsystem | null;
+  onSelect: (s: AssemblySubsystem) => void;
+}> = ({ data, selected, onSelect }) => {
+  const trussLength = data.trussSegments * 0.45;
+  const wingLen = data.solarWingSpanM * 0.025;
+
+  return (
+    <group position={[0, 0.6, 0]}>
+      {/* Integrated Main Truss */}
+      <mesh
+        rotation={[0, 0, Math.PI / 2]}
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('structure');
+        }}
+      >
+        <cylinderGeometry args={[0.06, 0.06, trussLength, 8]} />
+        <meshStandardMaterial
+          color="#C8C2B8"
+          roughness={0.45}
+          metalness={0.6}
+          {...highlightProps(selected === 'structure')}
+        />
+      </mesh>
+
+      {/* Pressurized Habitation Modules */}
+      <group
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('science');
+        }}
+      >
+        {Array.from({ length: data.habModules }).map((_, i) => (
+          <mesh
+            key={i}
+            position={[0, -0.05, (i - (data.habModules - 1) / 2) * 0.46]}
+            rotation={[Math.PI / 2, 0, 0]}
+          >
+            <cylinderGeometry args={[0.14, 0.14, 0.4, 16]} />
+            <meshStandardMaterial
+              color="#E9E6DF"
+              roughness={0.38}
+              metalness={0.45}
+              {...highlightProps(selected === 'science')}
+            />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Solar Array Wing Pairs */}
+      <group
+        onClick={(e) => {
+          e.stopPropagation();
+          onSelect('power');
+        }}
+      >
+        {Array.from({ length: data.solarWingPairs }).map((_, i) => {
+          const xPos = (i - (data.solarWingPairs - 1) / 2) * 0.58;
+          return (
+            <group key={i} position={[xPos, 0, 0]}>
+              {([-1, 1] as const).map((zSide) => (
+                <mesh key={zSide} position={[0, 0, zSide * (wingLen * 0.5 + 0.12)]}>
+                  <boxGeometry args={[0.24, 0.014, wingLen]} />
+                  <meshStandardMaterial
+                    color="#B87A3D"
+                    roughness={0.28}
+                    metalness={0.72}
+                    {...highlightProps(selected === 'power')}
+                  />
+                </mesh>
+              ))}
+            </group>
+          );
+        })}
+      </group>
+
+      {/* Thermal Radiator Panels */}
+      {Array.from({ length: data.radiatorPanels }).map((_, i) => (
+        <mesh
+          key={`rad-${i}`}
+          position={[(i - (data.radiatorPanels - 1) / 2) * 0.35, 0.28, -0.18]}
+        >
+          <boxGeometry args={[0.14, 0.42, 0.012]} />
+          <meshStandardMaterial color="#F5F2EB" roughness={0.3} metalness={0.35} />
+        </mesh>
+      ))}
+    </group>
+  );
+};

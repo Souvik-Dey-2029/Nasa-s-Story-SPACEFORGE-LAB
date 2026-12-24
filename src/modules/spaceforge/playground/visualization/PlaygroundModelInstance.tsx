@@ -45,8 +45,6 @@ export const PlaygroundModelInstance: React.FC<PlaygroundModelInstanceProps> = (
   mode,
   visualFeedback,
   activeDesignCategory,
-  design,
-  dustPct = 15,
   driveHours = 0,
   solarComponentNames = [],
   mobilityComponentNames = [],
@@ -174,24 +172,6 @@ export const PlaygroundModelInstance: React.FC<PlaygroundModelInstanceProps> = (
     commsComponentNames,
   ]);
 
-  const bounds = useMemo(() => {
-    const box = new THREE.Box3().setFromObject(clonedScene);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-    return {
-      minY: box.min.y,
-      maxY: box.max.y,
-      w: Math.max(0.6, size.x),
-      h: Math.max(0.6, size.y),
-      d: Math.max(0.6, size.z),
-      cx: center.x,
-      cy: center.y,
-      cz: center.z,
-    };
-  }, [clonedScene]);
-
   // Subtle simulation-driven articulation for mapped components & added wheels
   useFrame((_, delta) => {
     if (wheelGroupRef.current && driveHours > 0) {
@@ -214,110 +194,5 @@ export const PlaygroundModelInstance: React.FC<PlaygroundModelInstanceProps> = (
     });
   });
 
-  // Determine procedural hardware additions based on Design selections
-  const mobilityId = design?.mobilityId ?? '';
-  const extraWheelPairs =
-    mobilityId.includes('rocker') || mobilityId.includes('6') || mobilityId.includes('six')
-      ? 2 // +2 wheels (going from 4 to 6)
-      : mobilityId.includes('heavy') || mobilityId.includes('8')
-        ? 4 // +4 wheels
-        : mode === 'design' && activeDesignCategory === 'mobility'
-          ? 2
-          : 0;
-
-  const hasSolarUpgrade =
-    Boolean(design?.solarId) && !design?.solarId.includes('std') && !design?.solarId.includes('basic');
-  const hasBatteryUpgrade =
-    Boolean(design?.batteryId) && !design?.batteryId.includes('std') && !design?.batteryId.includes('basic');
-  const hasCommsUpgrade =
-    Boolean(design?.commsId) && !design?.commsId.includes('std') && !design?.commsId.includes('basic');
-  const hasPayloadUpgrade =
-    Boolean(design?.payloadId) && !design?.payloadId.includes('std') && !design?.payloadId.includes('basic');
-
-  const wheelRadius = Math.min(0.18, bounds.w * 0.11);
-  const wheelY = bounds.minY + wheelRadius;
-
-  return (
-    <group>
-      <primitive object={clonedScene} />
-
-      {/* Virtual Martian / Lunar Testbed Ground & Dust Haze */}
-      <mesh position={[bounds.cx, bounds.minY - 0.02, bounds.cz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[Math.max(bounds.w, bounds.d) * 1.15, 48]} />
-        <meshStandardMaterial
-          color="#C5B9A5"
-          roughness={0.95}
-          metalness={0.05}
-          transparent
-          opacity={0.45 + Math.min(0.4, (dustPct / 100) * 0.45)}
-        />
-      </mesh>
-
-      {/* Added Mobility Wheels (e.g. 4 -> 6 wheels adds 2 physical wheels) */}
-      {extraWheelPairs > 0 && (
-        <group ref={wheelGroupRef}>
-          {Array.from({ length: extraWheelPairs }).map((_, idx) => {
-            const side = idx % 2 === 0 ? -1 : 1;
-            const pairIndex = Math.floor(idx / 2);
-            const zOffset = pairIndex === 0 ? 0 : bounds.d * 0.36 * (pairIndex % 2 === 0 ? 1 : -1);
-            return (
-              <mesh
-                key={`extra-wheel-${idx}`}
-                position={[bounds.cx + side * (bounds.w * 0.48), wheelY, bounds.cz + zOffset]}
-                rotation={[0, 0, Math.PI / 2]}
-              >
-                <cylinderGeometry args={[wheelRadius, wheelRadius, wheelRadius * 0.75, 20]} />
-                <meshStandardMaterial color="#3A3834" roughness={0.7} metalness={0.45} />
-              </mesh>
-            );
-          })}
-        </group>
-      )}
-
-      {/* Upgraded Deployable Solar Wing Extensions */}
-      {hasSolarUpgrade && (
-        <group>
-          {[-1, 1].map((side) => (
-            <mesh
-              key={`solar-wing-${side}`}
-              position={[bounds.cx + side * (bounds.w * 0.62), bounds.cy + bounds.h * 0.12, bounds.cz]}
-            >
-              <boxGeometry args={[bounds.w * 0.36, 0.025, bounds.d * 0.48]} />
-              <meshStandardMaterial
-                color="#2E4057"
-                roughness={0.25}
-                metalness={0.7}
-                emissive={visualFeedback.solarHighlightColor}
-                emissiveIntensity={visualFeedback.solarEmissiveIntensity * 0.6}
-              />
-            </mesh>
-          ))}
-        </group>
-      )}
-
-      {/* Upgraded External Battery Pack */}
-      {hasBatteryUpgrade && (
-        <mesh position={[bounds.cx, bounds.cy, bounds.cz - bounds.d * 0.46]}>
-          <boxGeometry args={[bounds.w * 0.28, bounds.h * 0.2, bounds.d * 0.16]} />
-          <meshStandardMaterial color="#B89453" roughness={0.35} metalness={0.6} />
-        </mesh>
-      )}
-
-      {/* Upgraded High-Gain Comms Dish */}
-      {hasCommsUpgrade && (
-        <mesh position={[bounds.cx + bounds.w * 0.2, bounds.maxY + 0.08, bounds.cz - bounds.d * 0.15]} rotation={[0.45, 0, 0]}>
-          <coneGeometry args={[bounds.w * 0.14, bounds.h * 0.14, 24, 1, true]} />
-          <meshStandardMaterial color="#F5F2EB" roughness={0.3} metalness={0.5} side={THREE.DoubleSide} />
-        </mesh>
-      )}
-
-      {/* Upgraded Science Payload Pod */}
-      {hasPayloadUpgrade && (
-        <mesh position={[bounds.cx - bounds.w * 0.18, bounds.maxY + 0.06, bounds.cz + bounds.d * 0.2]}>
-          <boxGeometry args={[bounds.w * 0.16, bounds.h * 0.14, bounds.d * 0.16]} />
-          <meshStandardMaterial color="#C76A3B" roughness={0.4} metalness={0.5} />
-        </mesh>
-      )}
-    </group>
-  );
+  return <primitive object={clonedScene} />;
 };

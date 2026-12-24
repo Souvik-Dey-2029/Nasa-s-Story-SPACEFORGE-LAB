@@ -1,0 +1,10 @@
+node_modules/
+mobile/node_modules/
+.expo/
+mobile/.expo/
+.git/
+dist/
+web-build/
+releases/
+public/
+*.log

@@ -6,20 +6,15 @@ import * as THREE from 'three';
 import {
   calculateCircularOrbit,
   compareRoverConfigs,
-  COMPONENT_CATALOG,
   DEFAULT_ROVER_CONFIG,
-  DEFAULT_ROVER_DESIGN,
   evaluateRescueScenario,
-  evaluateRoverDesign,
   generateMentorExplanation,
   ORBITAL_PRESETS,
   RESCUE_SCENARIOS,
-  type ComponentCategory,
   type ExperimentRecord,
   type RescueDecision,
   type RescueScenario,
   type RoverConfig,
-  type RoverDesign,
 } from '../../../../packages/spaceforge-core/src/index';
 import { SPACECRAFT_CATALOG, type SpacecraftCatalogItem } from '../explorer/modelCatalog';
 import { SocChart } from '../components/SocChart';
@@ -29,6 +24,11 @@ import { computeModelVisualFeedback } from './modelInteractionMap';
 import { OrbitScene3D } from './OrbitScene3D';
 import { PlaygroundModelInstance } from './visualization/PlaygroundModelInstance';
 import { PlaygroundIntro } from './components/PlaygroundIntro';
+import { AssemblyBuilder } from './assembly/AssemblyBuilder';
+import { resolveAssemblyProfile } from './assembly/AssemblyProfiles';
+import { validateAssembly } from './assembly/AssemblyValidator';
+import { runApolloLandingTest, runOpportunityMobilityTest } from './assembly/AssemblySimulationBridge';
+import type { AssemblySubsystem, SpacecraftAssemblyConfig } from './assembly/ComponentLibrary';
 
 interface EngineeringPlaygroundPageProps {
   initialMode?: PlaygroundMode;
@@ -156,15 +156,6 @@ const MODES: { id: PlaygroundMode; num: string; label: string }[] = [
   { id: 'saved', num: '05', label: 'SAVED WORK' },
 ];
 
-const DESIGN_CATEGORIES: { key: ComponentCategory; label: string; field: keyof RoverDesign }[] = [
-  { key: 'chassis', label: 'Chassis', field: 'chassisId' },
-  { key: 'solar', label: 'Solar Array', field: 'solarId' },
-  { key: 'battery', label: 'Battery Pack', field: 'batteryId' },
-  { key: 'mobility', label: 'Mobility', field: 'mobilityId' },
-  { key: 'payload', label: 'Science Payload', field: 'payloadId' },
-  { key: 'comms', label: 'Communications', field: 'commsId' },
-];
-
 export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps> = ({
   initialMode = 'energy',
   experiments,
@@ -224,9 +215,34 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
   const [altitudeKm, setAltitudeKm] = useState(400);
   const [orbitPaused, setOrbitPaused] = useState(false);
 
-  // 04: Design State
-  const [design, setDesign] = useState<RoverDesign>(DEFAULT_ROVER_DESIGN);
-  const [activeDesignCategory, setActiveDesignCategory] = useState<string | null>('solar');
+  // 04: Design & Assembly State
+  const [activeDesignCategory] = useState<string | null>('solar');
+  const assemblyProfile = useMemo(() => resolveAssemblyProfile(selectedCraft.id), [selectedCraft.id]);
+  const [assemblyConfig, setAssemblyConfig] = useState<SpacecraftAssemblyConfig>(
+    () => resolveAssemblyProfile('opportunity').baseline
+  );
+  const [designViewMode, setDesignViewMode] = useState<'experimental' | 'original'>('experimental');
+  const [selectedSubsystem, setSelectedSubsystem] = useState<AssemblySubsystem | null>('mobility');
+  const [mobilitySlopeDeg, setMobilitySlopeDeg] = useState(12);
+  const [mobilityCrr, setMobilityCrr] = useState(0.12);
+
+  useEffect(() => {
+    setAssemblyConfig(assemblyProfile.baseline);
+    setSelectedSubsystem(assemblyProfile.id === 'iss' ? 'power' : 'mobility');
+  }, [assemblyProfile]);
+
+  const assemblyMetrics = useMemo(() => validateAssembly(assemblyConfig), [assemblyConfig]);
+  const mobilityTest = useMemo(() => {
+    if (assemblyConfig.spacecraftId !== 'opportunity') return null;
+    return runOpportunityMobilityTest(assemblyConfig.data, assemblyMetrics, {
+      slopeDeg: mobilitySlopeDeg,
+      crr: mobilityCrr,
+    });
+  }, [assemblyConfig, assemblyMetrics, mobilitySlopeDeg, mobilityCrr]);
+  const landingTest = useMemo(() => {
+    if (assemblyConfig.spacecraftId !== 'apollo-lm') return null;
+    return runApolloLandingTest(assemblyConfig.data, assemblyMetrics);
+  }, [assemblyConfig, assemblyMetrics]);
 
   // 05: Saved Work State
   const [compareIds, setCompareIds] = useState<[string | null, string | null]>([null, null]);
@@ -264,8 +280,6 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
     () => calculateCircularOrbit({ body: orbitBody, altitudeKm }),
     [orbitBody, altitudeKm]
   );
-
-  const designEval = useMemo(() => evaluateRoverDesign(design), [design]);
 
   const visualFeedback = useMemo(
     () =>
@@ -745,6 +759,14 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                       spacecraftId={selectedCraft.id}
                       spacecraftName={selectedCraft.name}
                     />
+                  ) : mode === 'design' && designViewMode === 'experimental' ? (
+                    <Stage environment={null} intensity={0.55} adjustCamera={1.35}>
+                      <AssemblyBuilder
+                        config={assemblyConfig}
+                        selectedSubsystem={selectedSubsystem}
+                        onSelectSubsystem={(sub) => setSelectedSubsystem(sub)}
+                      />
+                    </Stage>
                   ) : (
                     <Suspense fallback={<ViewportLoader name={selectedCraft.name} />}>
                       <Stage environment={null} intensity={0.55} adjustCamera={1.2}>
@@ -754,8 +776,6 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                           mode={mode}
                           visualFeedback={visualFeedback}
                           activeDesignCategory={activeDesignCategory}
-                          design={design}
-                          dustPct={dustPct}
                           driveHours={driveHours}
                         />
                       </Stage>
@@ -1061,69 +1081,366 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
             </>
           )}
 
-          {/* 04: DESIGN */}
+          {/* 04: DESIGN & 3D ASSEMBLY LAB */}
           {mode === 'design' && (
             <>
-              <div>
-                <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: PALETTE.accent, letterSpacing: '0.12em' }}>
-                  04 · DESIGN EXPERIMENT
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem' }}>
+                <div>
+                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.68rem', color: PALETTE.accent, letterSpacing: '0.12em' }}>
+                    04 · 3D ASSEMBLY LAB
+                  </div>
+                  <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.05rem', fontWeight: 700, color: PALETTE.text }}>
+                    {assemblyProfile.title}
+                  </h2>
                 </div>
-                <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', fontWeight: 700, color: PALETTE.text }}>
-                  Spacecraft Subsystem Configuration
-                </h2>
-                <p style={{ margin: '0.15rem 0 0', fontSize: '0.8rem', color: PALETTE.textMuted }}>
-                  Select compatible hardware within mass and power budgets ({selectedCraft.name.split('—')[0].trim()}).
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setAssemblyConfig(assemblyProfile.baseline)}
+                  style={{
+                    padding: '0.28rem 0.55rem',
+                    backgroundColor: PALETTE.bg,
+                    border: `1px solid ${PALETTE.border}`,
+                    color: PALETTE.text,
+                    fontFamily: 'var(--sf-font-mono)',
+                    fontSize: '0.64rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  RESET BASELINE
+                </button>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                {DESIGN_CATEGORIES.slice(0, experienceLevel === 'beginner' ? 4 : 6).map((cat) => {
-                  const options = COMPONENT_CATALOG.filter((c) => c.category === cat.key);
+              {/* ORIGINAL DESIGN | EXPERIMENTAL DESIGN */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', border: `1px solid ${PALETTE.border}` }}>
+                {(['original', 'experimental'] as const).map((vm) => {
+                  const active = designViewMode === vm;
                   return (
-                    <label key={cat.key} style={{ fontSize: '0.72rem', fontWeight: 600, color: PALETTE.text }}>
-                      {cat.label}
-                      <select
-                        value={design[cat.field]}
-                        onFocus={() => setActiveDesignCategory(cat.key)}
-                        onChange={(e) => {
-                          setActiveDesignCategory(cat.key);
-                          setDesign((d) => ({ ...d, [cat.field]: e.target.value }));
-                        }}
-                        style={{
-                          display: 'block',
-                          width: '100%',
-                          marginTop: '0.2rem',
-                          padding: '0.32rem',
-                          backgroundColor: PALETTE.bg,
-                          border: `1px solid ${PALETTE.border}`,
-                          color: PALETTE.text,
-                          fontSize: '0.75rem',
-                        }}
-                      >
-                        {options.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {opt.name} ({opt.massKg}kg)
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <button
+                      key={vm}
+                      type="button"
+                      onClick={() => setDesignViewMode(vm)}
+                      style={{
+                        padding: '0.35rem 0.5rem',
+                        backgroundColor: active ? PALETTE.text : PALETTE.bg,
+                        color: active ? PALETTE.surface : PALETTE.textMuted,
+                        border: 'none',
+                        fontFamily: 'var(--sf-font-mono)',
+                        fontSize: '0.66rem',
+                        fontWeight: 600,
+                        letterSpacing: '0.06em',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {vm === 'original' ? 'ORIGINAL DESIGN' : 'EXPERIMENTAL DESIGN'}
+                    </button>
                   );
                 })}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-                <KpiBox label="TOTAL MASS" value={`${designEval.totalMassKg.toFixed(1)} kg`} />
-                <KpiBox label="POWER" value={`${designEval.solarRatedW.toFixed(0)} W`} />
+              {/* Opportunity Controls */}
+              {assemblyConfig.spacecraftId === 'opportunity' && (
+                <div style={{ display: 'grid', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    {([4, 6] as const).map((wc) => (
+                      <button
+                        key={wc}
+                        type="button"
+                        onClick={() => {
+                          setDesignViewMode('experimental');
+                          setSelectedSubsystem('mobility');
+                          setAssemblyConfig((prev) =>
+                            prev.spacecraftId === 'opportunity'
+                              ? { ...prev, data: { ...prev.data, wheelCount: wc } }
+                              : prev
+                          );
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: '0.38rem',
+                          backgroundColor: assemblyConfig.data.wheelCount === wc ? PALETTE.accent : PALETTE.bg,
+                          color: assemblyConfig.data.wheelCount === wc ? PALETTE.surface : PALETTE.text,
+                          border: `1px solid ${assemblyConfig.data.wheelCount === wc ? PALETTE.accent : PALETTE.border}`,
+                          fontFamily: 'var(--sf-font-mono)',
+                          fontSize: '0.7rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {wc}-WHEEL ASSEMBLY
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <SliderField
+                      label="Wheel Radius"
+                      value={Number((assemblyConfig.data.wheelRadiusM * 100).toFixed(1))}
+                      min={10}
+                      max={20}
+                      step={0.5}
+                      unit="cm"
+                      onChange={(v) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'opportunity' ? { ...p, data: { ...p.data, wheelRadiusM: v / 100 } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="Solar Area"
+                      value={assemblyConfig.data.solarAreaM2}
+                      min={1.0}
+                      max={2.4}
+                      step={0.1}
+                      unit="m²"
+                      onChange={(v) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'opportunity' ? { ...p, data: { ...p.data, solarAreaM2: v } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="Terrain Slope (θ)"
+                      value={mobilitySlopeDeg}
+                      min={0}
+                      max={30}
+                      step={1}
+                      unit="°"
+                      onChange={setMobilitySlopeDeg}
+                    />
+                    <SliderField
+                      label="Rolling Res. (Crr)"
+                      value={mobilityCrr}
+                      min={0.05}
+                      max={0.25}
+                      step={0.01}
+                      unit=""
+                      onChange={setMobilityCrr}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* InSight Controls */}
+              {assemblyConfig.spacecraftId === 'insight' && (
+                <div style={{ display: 'grid', gap: '0.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <SliderField
+                      label="Solar Fan Angle"
+                      value={assemblyConfig.data.solarDeployDeg}
+                      min={30}
+                      max={180}
+                      step={15}
+                      unit="°"
+                      onChange={(v) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'insight' ? { ...p, data: { ...p.data, solarDeployDeg: v } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="Array Diameter"
+                      value={assemblyConfig.data.solarDiameterM}
+                      min={1.6}
+                      max={2.6}
+                      step={0.05}
+                      unit="m"
+                      onChange={(v) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'insight' ? { ...p, data: { ...p.data, solarDiameterM: v } } : p
+                        )
+                      }
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.78rem' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={assemblyConfig.data.seismometerInstalled}
+                        onChange={(e) =>
+                          setAssemblyConfig((p) =>
+                            p.spacecraftId === 'insight'
+                              ? { ...p, data: { ...p.data, seismometerInstalled: e.target.checked } }
+                              : p
+                          )
+                        }
+                      />
+                      SEIS Seismometer
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={assemblyConfig.data.roboticArmInstalled}
+                        onChange={(e) =>
+                          setAssemblyConfig((p) =>
+                            p.spacecraftId === 'insight'
+                              ? { ...p, data: { ...p.data, roboticArmInstalled: e.target.checked } }
+                              : p
+                          )
+                        }
+                      />
+                      Robotic Arm
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {/* Apollo LM Controls */}
+              {assemblyConfig.spacecraftId === 'apollo-lm' && (
+                <div style={{ display: 'grid', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    {([4, 6] as const).map((lc) => (
+                      <button
+                        key={lc}
+                        type="button"
+                        onClick={() =>
+                          setAssemblyConfig((p) =>
+                            p.spacecraftId === 'apollo-lm' ? { ...p, data: { ...p.data, legCount: lc } } : p
+                          )
+                        }
+                        style={{
+                          flex: 1,
+                          padding: '0.35rem',
+                          backgroundColor: assemblyConfig.data.legCount === lc ? PALETTE.accent : PALETTE.bg,
+                          color: assemblyConfig.data.legCount === lc ? PALETTE.surface : PALETTE.text,
+                          border: `1px solid ${assemblyConfig.data.legCount === lc ? PALETTE.accent : PALETTE.border}`,
+                          fontFamily: 'var(--sf-font-mono)',
+                          fontSize: '0.7rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {lc} LANDING LEGS
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <SliderField
+                      label="Footpad Dia."
+                      value={assemblyConfig.data.footpadDiameterM}
+                      min={0.6}
+                      max={1.2}
+                      step={0.05}
+                      unit="m"
+                      onChange={(v) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'apollo-lm' ? { ...p, data: { ...p.data, footpadDiameterM: v } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="Propellant"
+                      value={assemblyConfig.data.propellantMassKg}
+                      min={4000}
+                      max={9500}
+                      step={200}
+                      unit="kg"
+                      onChange={(v) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'apollo-lm' ? { ...p, data: { ...p.data, propellantMassKg: v } } : p
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* ISS Controls */}
+              {assemblyConfig.spacecraftId === 'iss' && (
+                <div style={{ display: 'grid', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    {([2, 4] as const).map((wp) => (
+                      <button
+                        key={wp}
+                        type="button"
+                        onClick={() =>
+                          setAssemblyConfig((p) =>
+                            p.spacecraftId === 'iss' ? { ...p, data: { ...p.data, solarWingPairs: wp } } : p
+                          )
+                        }
+                        style={{
+                          flex: 1,
+                          padding: '0.35rem',
+                          backgroundColor: assemblyConfig.data.solarWingPairs === wp ? PALETTE.accent : PALETTE.bg,
+                          color: assemblyConfig.data.solarWingPairs === wp ? PALETTE.surface : PALETTE.text,
+                          border: `1px solid ${assemblyConfig.data.solarWingPairs === wp ? PALETTE.accent : PALETTE.border}`,
+                          fontFamily: 'var(--sf-font-mono)',
+                          fontSize: '0.7rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {wp * 2} SOLAR WINGS
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                    <SliderField
+                      label="Truss Segments"
+                      value={assemblyConfig.data.trussSegments}
+                      min={4}
+                      max={8}
+                      step={2}
+                      unit=""
+                      onChange={(v) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'iss' ? { ...p, data: { ...p.data, trussSegments: v as 4 | 6 | 8 } } : p
+                        )
+                      }
+                    />
+                    <SliderField
+                      label="Hab Modules"
+                      value={assemblyConfig.data.habModules}
+                      min={2}
+                      max={4}
+                      step={1}
+                      unit=""
+                      onChange={(v) =>
+                        setAssemblyConfig((p) =>
+                          p.spacecraftId === 'iss' ? { ...p, data: { ...p.data, habModules: v as 2 | 3 | 4 } } : p
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Engineering Consequences */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
+                <KpiBox label="TOTAL MASS" value={`${assemblyMetrics.totalMassKg.toFixed(0)} kg`} />
+                <KpiBox label="POWER AVAIL" value={`${assemblyMetrics.availablePowerW} W`} />
                 <KpiBox
                   label="STATUS"
-                  value={designEval.compatible ? 'VALID' : 'OVER BUDGET'}
-                  tone={designEval.compatible ? PALETTE.success : PALETTE.error}
+                  value={assemblyMetrics.valid ? 'VALID' : 'WARNING'}
+                  tone={assemblyMetrics.valid ? PALETTE.success : PALETTE.error}
                 />
               </div>
 
-              <p style={{ margin: 0, fontSize: '0.78rem', color: PALETTE.textMuted, lineHeight: 1.45 }}>
-                {designEval.warnings[0] ?? 'Configuration satisfies mass, power, and thermal constraints.'}
-              </p>
+              {/* Simulation Test Results */}
+              {mobilityTest && (
+                <div style={{ padding: '0.55rem', backgroundColor: PALETTE.bg, border: `1px solid ${PALETTE.border}`, fontSize: '0.74rem' }}>
+                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.66rem', color: PALETTE.accent, marginBottom: '0.2rem' }}>
+                    MOBILITY TEST · {mobilityTest.passed ? 'PASS' : 'SLIP RISK'} ({mobilityTest.marginPct.toFixed(0)}% MARGIN)
+                  </div>
+                  <div style={{ color: PALETTE.text }}>
+                    F_req: {mobilityTest.fRequiredN.toFixed(0)} N vs Traction: {mobilityTest.availableTractionN.toFixed(0)} N · P_ground: {mobilityTest.groundPressureKPa.toFixed(1)} kPa
+                  </div>
+                  <div style={{ color: PALETTE.textMuted, marginTop: '0.2rem' }}>{mobilityTest.tradeoffNote}</div>
+                </div>
+              )}
+
+              {landingTest && (
+                <div style={{ padding: '0.55rem', backgroundColor: PALETTE.bg, border: `1px solid ${PALETTE.border}`, fontSize: '0.74rem' }}>
+                  <div style={{ fontFamily: 'var(--sf-font-mono)', fontSize: '0.66rem', color: PALETTE.accent, marginBottom: '0.2rem' }}>
+                    LANDING TEST · {landingTest.passed ? 'STABLE' : 'OVERLOAD'}
+                  </div>
+                  <div style={{ color: PALETTE.text }}>
+                    Leg Load: {landingTest.maxLegLoadKN.toFixed(1)} kN · {landingTest.stabilityMargin}
+                  </div>
+                </div>
+              )}
+
+              {assemblyMetrics.warnings[0] && (
+                <p style={{ margin: 0, fontSize: '0.76rem', color: PALETTE.error }}>
+                  {assemblyMetrics.warnings[0]}
+                </p>
+              )}
             </>
           )}
 
