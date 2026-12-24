@@ -37,3 +37,5 @@ screenshots/
 audit_screenshots/
 public/audio-cache/
 __pycache__/
+.workspace-storage/
+assets-master/

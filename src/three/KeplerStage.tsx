@@ -1,7 +1,7 @@
 import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { useManagedGLTF } from '../lib/threeAssetManager';
 import { TIMELINE_STAGES } from '../data/cinematicData';
 import { foilNormal, solarTexture } from './textures';
 
@@ -89,7 +89,7 @@ function KeplerProceduralFallback() {
  * Centered, scaled, and configured with authentic deep space PBR materials.
  */
 function KeplerGltfModel() {
-  const gltf = useGLTF(`${import.meta.env.BASE_URL}models/kepler.glb`);
+  const gltf = useManagedGLTF(`${import.meta.env.BASE_URL}models/kepler.glb`);
 
   const sceneClone = useMemo(() => {
     const root = gltf.scene.clone(true);
@@ -279,4 +279,4 @@ export default function KeplerStage({ progress }: KeplerStageProps) {
   );
 }
 
-useGLTF.preload(`${import.meta.env.BASE_URL}models/kepler.glb`);
+// Model loaded on-demand when KeplerStage mounts

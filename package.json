@@ -10,7 +10,11 @@
     "build": "npm run validate && tsc -b && vite build",
     "preview": "vite preview",
     "start": "node server.mjs",
-    "serve": "node server.mjs"
+    "serve": "node server.mjs",
+    "assets:inspect": "node scripts/assets-inspect.mjs",
+    "assets:optimize": "node scripts/assets-optimize.mjs && node scripts/assets-compress-textures.mjs",
+    "assets:verify": "node scripts/assets-verify.mjs",
+    "assets:report": "node scripts/assets-inspect.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.114.0",

@@ -146,7 +146,10 @@ export default function App() {
     if (isSpaceforgeDesktop) {
       return (
         <Suspense fallback={<div style={{ minHeight: '100vh', background: '#020408', color: '#F4F5F7', display: 'grid', placeItems: 'center', fontFamily: 'var(--sf-font-mono)' }}>LOADING SPACEFORGE DESKTOP...</div>}>
-          <SpaceforgeApp onReturnToStory={handleReturnToStory} />
+          <SpaceforgeApp
+            onReturnToStory={handleReturnToStory}
+            onReturnToSpaceforgeHome={handleExploreSpaceforge}
+          />
         </Suspense>
       );
     }

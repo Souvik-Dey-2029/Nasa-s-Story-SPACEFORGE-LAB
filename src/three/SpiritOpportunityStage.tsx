@@ -1,7 +1,8 @@
 import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
+import { useManagedGLTF } from '../lib/threeAssetManager';
 import { rng } from './noise';
 import { MarsLandingEnvironment } from './MarsLandingEnvironment';
 import { TIMELINE_STAGES } from '../data/cinematicData';
@@ -21,7 +22,7 @@ const OpportunityFallback = MODELS['opportunity'];
 function MerRoverGltf({ scale = 1 }: { scale?: number }) {
   const { tier } = useAdaptiveQuality();
   const modelFile = tier === 'low' ? 'models/opportunity-hf.glb' : 'models/opportunity.glb';
-  const gltf = useGLTF(`${import.meta.env.BASE_URL}${modelFile}`);
+  const gltf = useManagedGLTF(`${import.meta.env.BASE_URL}${modelFile}`);
   const sceneClone = useMemo(() => {
     const root = gltf.scene.clone(true);
     root.traverse((o) => {
@@ -137,7 +138,7 @@ function MerAirbags({
   opacity?: number;
 }) {
   const BASE = import.meta.env.BASE_URL;
-  const { scene } = useGLTF(`${BASE}models/pathfinder_airbags.glb`);
+  const { scene } = useManagedGLTF(`${BASE}models/pathfinder_airbags.glb`);
   const [diffuseTex, normalTex] = useTexture([
     `${BASE}textures/pathfinder_airbag_lobe_4k.jpg`,
     `${BASE}textures/pathfinder_airbag_normal.jpg`,
@@ -411,13 +412,12 @@ function MerLanderPlatform({
   );
 }
 
-useGLTF.preload(`${import.meta.env.BASE_URL}models/pathfinder_airbags.glb`);
+// Models loaded on-demand when SpiritOpportunityStage mounts
 useTexture.preload([
   `${import.meta.env.BASE_URL}textures/pathfinder_airbag_lobe_4k.jpg`,
   `${import.meta.env.BASE_URL}textures/pathfinder_airbag_normal.jpg`,
 ]);
-useGLTF.preload(`${import.meta.env.BASE_URL}models/opportunity.glb`);
-useGLTF.preload(`${import.meta.env.BASE_URL}models/opportunity-hf.glb`);
+
 
 /**
  * SpiritOpportunityStage: Renders the 3D ground stages for:

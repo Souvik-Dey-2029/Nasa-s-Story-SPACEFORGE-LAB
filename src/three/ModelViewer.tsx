@@ -5,7 +5,9 @@
 import { Component, Suspense, useEffect, useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Environment, Html, Lightformer, OrbitControls, useGLTF } from '@react-three/drei';
+import { Environment, Html, Lightformer, OrbitControls } from '@react-three/drei';
+import { useManagedGLTF } from '../lib/threeAssetManager';
+import { usePageVisibility } from '../lib/usePageVisibility';
 import { Bloom, EffectComposer, N8AO, SMAA, Vignette } from '@react-three/postprocessing';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import gsap from 'gsap';
@@ -34,7 +36,7 @@ interface Props {
 
 /** A NASA glTF, scaled to a known size and set down on the ground. */
 export function NasaModel({ path, kind }: { path: string; kind: ModelKind }) {
-  const { scene } = useGLTF(path);
+  const { scene } = useManagedGLTF(path);
   const cfg = NASA_FIT[kind] ?? { fit: 2.6 };
   const obj = useMemo(() => {
     const root = scene.clone(true);
@@ -82,7 +84,7 @@ export function NasaModel({ path, kind }: { path: string; kind: ModelKind }) {
 
 /** The Apollo Lunar Module in the background of the Apollo-era scenes. */
 function LunarModuleBackdrop({ kind }: { kind: ModelKind }) {
-  const { scene } = useGLTF(`${BASE}models/lunar-module.glb`);
+  const { scene } = useManagedGLTF(`${BASE}models/lunar-module.glb`);
   const obj = useMemo(() => {
     const root = scene.clone(true);
     root.traverse((o) => {
@@ -196,9 +198,11 @@ export default function ModelViewer({ object, active, onHotspot, reducedMotion }
   const apollo = kind === 'retroreflector' || kind === 'lrv' || kind === 'surveyor';
   const dist = CAMERA_DISTANCE[kind];
   const start = DIR.clone().multiplyScalar(dist);
+  const isTabVisible = usePageVisibility();
 
   return (
     <Canvas
+      frameloop={isTabVisible ? 'always' : 'never'}
       shadows="soft"
       dpr={[1, 1.6]}
       camera={{ position: [start.x, start.y, start.z], fov: 38, near: 0.05, far: 200 }}

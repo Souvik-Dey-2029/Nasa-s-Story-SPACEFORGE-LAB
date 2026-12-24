@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { useManagedGLTF } from '../lib/threeAssetManager';
 import { rng } from './noise';
 import { LunarSurfaceEnvironment } from './LunarSurfaceEnvironment';
 import { TIMELINE_STAGES } from '../data/cinematicData';
@@ -125,7 +125,7 @@ function VacuumDustRing({ progress }: { progress: number }) {
  */
 function Apollo11EagleLander({ progress }: { progress: number }) {
   const BASE = import.meta.env.BASE_URL;
-  const { scene } = useGLTF(`${BASE}models/lunar-module.glb`);
+  const { scene } = useManagedGLTF(`${BASE}models/lunar-module.glb`);
   const flameRef = useRef<THREE.Group>(null);
   const landerRef = useRef<THREE.Group>(null);
 
@@ -224,7 +224,7 @@ function Apollo11EagleLander({ progress }: { progress: number }) {
 }
 
 // Preload the lunar module model
-useGLTF.preload(`${import.meta.env.BASE_URL}models/lunar-module.glb`);
+// Model loaded on-demand when LunarLandingStage mounts
 
 /**
  * LunarLandingStage renders the 3D ground environment for Apollo 11 Eagle's descent.

@@ -1,7 +1,7 @@
 import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useLoader } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { useManagedGLTF } from '../lib/threeAssetManager';
 import { TIMELINE_STAGES } from '../data/cinematicData';
 import { LrvHD, SurveyorHD, SojournerHD } from './machines';
 import { MODELS } from './models';
@@ -317,7 +317,7 @@ export default function EpilogueStage({ progress }: EpilogueStageProps) {
 
 /** Mini Apollo 11 Lunar Module Loader for symbolic recollection */
 function MiniLunarModule() {
-  const gltf = useGLTF(`${import.meta.env.BASE_URL}models/lunar-module.glb`);
+  const gltf = useManagedGLTF(`${import.meta.env.BASE_URL}models/lunar-module.glb`);
   const sceneClone = useMemo(() => {
     const root = gltf.scene.clone(true);
     const box = new THREE.Box3().setFromObject(root);
@@ -336,7 +336,7 @@ function MiniLunarModule() {
 
 /** Mini Kepler Model Loader for symbolic recollection */
 function MiniKeplerModel() {
-  const gltf = useGLTF(`${import.meta.env.BASE_URL}models/kepler.glb`);
+  const gltf = useManagedGLTF(`${import.meta.env.BASE_URL}models/kepler.glb`);
   const sceneClone = useMemo(() => {
     const root = gltf.scene.clone(true);
     const box = new THREE.Box3().setFromObject(root);

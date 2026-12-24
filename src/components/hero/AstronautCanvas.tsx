@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 // Helper function to load textures with correct glTF orientation (flipY = false) and error recovery
 function loadTexture(loader: THREE.TextureLoader, path: string, isColor = false) {
@@ -171,6 +172,7 @@ export default function AstronautCanvas({
 
     // 5. Load GLTF Astronaut Model
     const gltfLoader = new GLTFLoader();
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
     gltfLoader.load(
       `${BASE}astronaut.glb`,
       (gltf) => {

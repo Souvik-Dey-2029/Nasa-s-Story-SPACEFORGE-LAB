@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { useGLTF } from '@react-three/drei';
+import { useManagedGLTF } from '../lib/threeAssetManager';
 import { rng } from './noise';
 
 interface MarsLandingEnvironmentProps {
@@ -30,7 +30,7 @@ export function MarsLandingEnvironment({
   const BASE = import.meta.env.BASE_URL;
 
   // Load the official high-resolution Mars Surface 3D model
-  const { scene } = useGLTF(`${BASE}models/mars_surface_terrain_model.glb`);
+  const { scene } = useManagedGLTF(`${BASE}models/mars_surface_terrain_model.glb`);
 
   // Configure high-resolution geometry, 8K texture filtering, and PBR materials
   const terrainModel = useMemo(() => {
@@ -125,4 +125,4 @@ export function MarsLandingEnvironment({
 }
 
 // Preload the official model for instantaneous rendering during scroll transitions
-useGLTF.preload(`${import.meta.env.BASE_URL}models/mars_surface_terrain_model.glb`);
+// Model loaded on-demand when MarsLandingEnvironment mounts

@@ -1,6 +1,7 @@
 import { useMemo, Suspense, Component } from 'react';
 import * as THREE from 'three';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
+import { useManagedGLTF } from '../lib/threeAssetManager';
 import { rng } from './noise';
 import { useAdaptiveQuality } from '../lib/useAdaptiveQuality';
 
@@ -17,7 +18,7 @@ interface LunarSurfaceEnvironmentProps {
  */
 function BalancedLunarSurface() {
   const BASE = import.meta.env.BASE_URL;
-  const { scene } = useGLTF(`${BASE}models/moon-surface.glb`);
+  const { scene } = useManagedGLTF(`${BASE}models/moon-surface.glb`);
   const [diffuseMap, normalMap, roughnessMap] = useTexture([
     `${BASE}diffuse.jpg`,
     `${BASE}normal.jpg`,
@@ -68,7 +69,7 @@ function BalancedLunarSurface() {
  */
 function HighQualityLunarSurface() {
   const BASE = import.meta.env.BASE_URL;
-  const { scene } = useGLTF(`${BASE}models/moon_surface.glb`);
+  const { scene } = useManagedGLTF(`${BASE}models/moon_surface.glb`);
 
   const terrainModel = useMemo(() => {
     const root = scene.clone(true);
@@ -204,4 +205,4 @@ export function LunarSurfaceEnvironment({
 }
 
 // Preload the lightweight 1.72MB model for fast scene startup
-useGLTF.preload(`${import.meta.env.BASE_URL}models/moon-surface.glb`);
+// Model loaded on-demand when LunarSurfaceEnvironment mounts

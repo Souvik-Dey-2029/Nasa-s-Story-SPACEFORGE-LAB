@@ -12,6 +12,7 @@ interface SpaceforgeLayoutProps {
   activeRoute: SpaceforgeRoute;
   onNavigate: (route: SpaceforgeRoute) => void;
   onReturnToStory: () => void;
+  onReturnToSpaceforgeHome: () => void;
   children: React.ReactNode;
 }
 
@@ -26,6 +27,7 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
   activeRoute,
   onNavigate,
   onReturnToStory,
+  onReturnToSpaceforgeHome,
   children,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -43,8 +45,11 @@ export const SpaceforgeLayout: React.FC<SpaceforgeLayoutProps> = ({
             <button
               type="button"
               className="sf-brand-btn"
-              onClick={() => handleNavClick('overview')}
-              aria-label="SPACEFORGE Home"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onReturnToSpaceforgeHome();
+              }}
+              aria-label="Return to SPACEFORGE product homepage"
             >
               <span className="sf-brand-mark" aria-hidden="true">SF</span>
               <span className="sf-brand-text">

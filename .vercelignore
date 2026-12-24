@@ -1,0 +1,13 @@
+# Exclude separate Expo/React Native mobile app (954+ MB)
+mobile/
+
+# Exclude original uncompressed 3D master assets
+assets-master/
+
+# Exclude documentation, presentation assets, and local profiling/test outputs
+docs/
+presentation-assets/
+test-results/
+playwright-report/
+*.log
+.DS_Store

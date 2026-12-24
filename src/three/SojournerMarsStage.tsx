@@ -1,7 +1,8 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
+import { useManagedGLTF } from '../lib/threeAssetManager';
 import { SojournerHD } from './machines';
 import { MarsLandingEnvironment } from './MarsLandingEnvironment';
 import { TIMELINE_STAGES } from '../data/cinematicData';
@@ -181,7 +182,7 @@ function PathfinderAirbags({
   opacity?: number;
 }) {
   const BASE = import.meta.env.BASE_URL;
-  const { scene } = useGLTF(`${BASE}models/pathfinder_airbags.glb`);
+  const { scene } = useManagedGLTF(`${BASE}models/pathfinder_airbags.glb`);
   const [diffuseTex, normalTex] = useTexture([
     `${BASE}textures/pathfinder_airbag_lobe_4k.jpg`,
     `${BASE}textures/pathfinder_airbag_normal.jpg`,
@@ -270,7 +271,7 @@ function PathfinderAirbags({
   );
 }
 
-useGLTF.preload(`${import.meta.env.BASE_URL}models/pathfinder_airbags.glb`);
+// Model loaded on-demand when SojournerMarsStage mounts
 useTexture.preload([
   `${import.meta.env.BASE_URL}textures/pathfinder_airbag_lobe_4k.jpg`,
   `${import.meta.env.BASE_URL}textures/pathfinder_airbag_normal.jpg`,

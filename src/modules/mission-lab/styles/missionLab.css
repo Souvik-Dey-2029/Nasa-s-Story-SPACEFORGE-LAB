@@ -670,10 +670,10 @@
 
 .ml-fs-left {
   position: absolute;
-  top: 66px;
+  top: 114px;
   left: 12px;
   width: 280px;
-  max-height: calc(100vh - 260px);
+  max-height: calc(100vh - 300px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -683,10 +683,10 @@
 
 .ml-fs-right {
   position: absolute;
-  top: 66px;
+  top: 114px;
   right: 12px;
   width: 295px;
-  max-height: calc(100vh - 260px);
+  max-height: calc(100vh - 300px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;

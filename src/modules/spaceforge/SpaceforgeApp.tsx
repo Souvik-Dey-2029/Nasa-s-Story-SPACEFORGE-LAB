@@ -28,9 +28,13 @@ function parseSpaceforgeRoute(): { route: SpaceforgeRoute; mode: PlaygroundMode 
 
 interface SpaceforgeAppProps {
   onReturnToStory: () => void;
+  onReturnToSpaceforgeHome: () => void;
 }
 
-export const SpaceforgeApp: React.FC<SpaceforgeAppProps> = ({ onReturnToStory }) => {
+export const SpaceforgeApp: React.FC<SpaceforgeAppProps> = ({
+  onReturnToStory,
+  onReturnToSpaceforgeHome,
+}) => {
   const initial = parseSpaceforgeRoute();
   const [route, setRoute] = useState<SpaceforgeRoute>(initial.route);
   const [playgroundMode, setPlaygroundMode] = useState<PlaygroundMode>(initial.mode);
@@ -68,6 +72,7 @@ export const SpaceforgeApp: React.FC<SpaceforgeAppProps> = ({ onReturnToStory })
       activeRoute={route}
       onNavigate={handleNavigate}
       onReturnToStory={onReturnToStory}
+      onReturnToSpaceforgeHome={onReturnToSpaceforgeHome}
     >
       <Suspense fallback={<div style={{ padding: '2rem', color: '#94A3B8', fontFamily: 'var(--sf-font-mono)' }}>LOADING MODULE...</div>}>
         {route === 'overview' && (

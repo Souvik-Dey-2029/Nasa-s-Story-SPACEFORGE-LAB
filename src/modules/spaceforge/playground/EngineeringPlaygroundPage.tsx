@@ -1,6 +1,6 @@
 import React, { Component, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Html, OrbitControls, Stage, useGLTF } from '@react-three/drei';
+import { Html, OrbitControls, Stage } from '@react-three/drei';
 import {
   calculateCircularOrbit,
   compareRoverConfigs,
@@ -23,9 +23,13 @@ import { SPACECRAFT_CATALOG, type SpacecraftCatalogItem } from '../explorer/mode
 import { SocChart } from '../components/SocChart';
 import { exportExperimentJson } from '../data/storage';
 import type { PlaygroundMode } from '../layouts/SpaceforgeLayout';
-import { computeModelVisualFeedback, type VisualFeedbackState } from './modelInteractionMap';
+import { computeModelVisualFeedback } from './modelInteractionMap';
 import { OrbitScene3D } from './OrbitScene3D';
 import { getHardwareProfile } from './hardwareCompatibility';
+import { PlaygroundModelInstance } from './visualization/PlaygroundModelInstance';
+import { getEngineeringProfile } from './data/spacecraftEngineeringProfiles';
+import { SimulationLabPanel } from './components/SimulationLabPanel';
+import type { EnergySimInput } from './engine/energyModel';
 
 interface EngineeringPlaygroundPageProps {
   initialMode?: PlaygroundMode;
@@ -85,99 +89,7 @@ function ViewportLoader({ name }: { name: string }) {
   );
 }
 
-function ViewportModel({
-  path,
-  wireframe,
-  mode,
-  visualFeedback,
-  activeDesignCategory,
-}: {
-  path: string;
-  wireframe: boolean;
-  mode: PlaygroundMode;
-  visualFeedback: VisualFeedbackState;
-  activeDesignCategory: ComponentCategory | null;
-}) {
-  const { scene } = useGLTF(path);
-  const origRef = React.useRef<Map<string, { emissiveHex: number; emissiveIntensity: number }>>(new Map());
 
-  // Clone scene and all materials so Playground effects never mutate the shared useGLTF cache
-  const clonedScene = useMemo(() => {
-    const clone = scene.clone(true);
-    origRef.current.clear();
-    clone.traverse((obj: any) => {
-      if (obj.isMesh && obj.material) {
-        if (Array.isArray(obj.material)) {
-          obj.material = obj.material.map((m: any) => m.clone());
-          const first = obj.material[0];
-          if (first) {
-            origRef.current.set(obj.uuid, {
-              emissiveHex: first.emissive ? first.emissive.getHex() : 0x000000,
-              emissiveIntensity: first.emissiveIntensity ?? 0,
-            });
-          }
-        } else {
-          obj.material = obj.material.clone();
-          origRef.current.set(obj.uuid, {
-            emissiveHex: obj.material.emissive ? obj.material.emissive.getHex() : 0x000000,
-            emissiveIntensity: obj.material.emissiveIntensity ?? 0,
-          });
-        }
-      }
-    });
-    return clone;
-  }, [scene]);
-
-  // Dispose cloned materials on unmount or model switch
-  useEffect(() => {
-    return () => {
-      clonedScene.traverse((obj: any) => {
-        if (obj.isMesh && obj.material) {
-          if (Array.isArray(obj.material)) {
-            obj.material.forEach((m: any) => m.dispose?.());
-          } else {
-            obj.material.dispose?.();
-          }
-        }
-      });
-    };
-  }, [clonedScene]);
-
-  useEffect(() => {
-    const categoryKeywords: Record<ComponentCategory, RegExp> = {
-      solar: /solar|panel|array|wing/i,
-      mobility: /wheel|bogie|rocker|suspension|rover_wheel/i,
-      chassis: /chassis|deck|body|bus|frame|hull/i,
-      comms: /dish|antenna|hga|uhf|comms/i,
-      payload: /arm|seis|camera|mast|instrument|sensor|payload/i,
-      battery: /batt|power/i,
-    };
-
-    clonedScene.traverse((obj: any) => {
-      if (obj.isMesh && obj.material) {
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        const orig = origRef.current.get(obj.uuid) ?? { emissiveHex: 0x000000, emissiveIntensity: 0 };
-        const name = `${obj.name || ''} ${obj.parent?.name || ''}`;
-
-        mats.forEach((mat: any) => {
-          mat.wireframe = wireframe;
-          if ((mode === 'energy' || mode === 'rescue') && categoryKeywords.solar.test(name)) {
-            mat.emissive?.set(visualFeedback.solarHighlightColor);
-            mat.emissiveIntensity = visualFeedback.solarEmissiveIntensity;
-          } else if (mode === 'design' && activeDesignCategory && categoryKeywords[activeDesignCategory]?.test(name)) {
-            mat.emissive?.set('#39C8C0');
-            mat.emissiveIntensity = 0.5;
-          } else {
-            mat.emissive?.setHex(orig.emissiveHex);
-            mat.emissiveIntensity = orig.emissiveIntensity;
-          }
-        });
-      }
-    });
-  }, [clonedScene, wireframe, mode, visualFeedback, activeDesignCategory]);
-
-  return <primitive object={clonedScene} />;
-}
 
 const MODES: { id: PlaygroundMode; num: string; label: string }[] = [
   { id: 'energy', num: '01', label: 'ENERGY' },
@@ -250,6 +162,19 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
       setDesign({ ...DEFAULT_ROVER_DESIGN, name: `${next.name.split('—')[0].trim()} Custom` });
     }
   };
+
+  const engineeringProfile = useMemo(() => getEngineeringProfile(selectedCraft.id), [selectedCraft.id]);
+  const [simEnergyInput, setSimEnergyInput] = useState<EnergySimInput>(() => getEngineeringProfile(selectedCraft.id).defaultEnergyInput);
+
+  useEffect(() => {
+    setSimEnergyInput({
+      ...engineeringProfile.defaultEnergyInput,
+      solarRatedPowerW: energyConfig.solarPanelRatedW,
+      batteryCapacityWh: energyConfig.batteryCapacityWh,
+      sunlightHours: energyConfig.effectiveSunlightHours,
+      mobilityHours: energyConfig.driveHoursPerDay,
+    });
+  }, [engineeringProfile, energyConfig.solarPanelRatedW, energyConfig.batteryCapacityWh, energyConfig.effectiveSunlightHours, energyConfig.driveHoursPerDay]);
 
   const energyComparison = useMemo(
     () => compareRoverConfigs(baseline, energyConfig),
@@ -600,12 +525,15 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
                     />
                   ) : (
                     <Stage environment={null} intensity={0.6} adjustCamera={1.2}>
-                      <ViewportModel
+                      <PlaygroundModelInstance
                         path={selectedCraft.modelPath}
                         wireframe={wireframe}
                         mode={mode}
                         visualFeedback={visualFeedback}
                         activeDesignCategory={activeDesignCategory}
+                        solarComponentNames={getEngineeringProfile(selectedCraft.id).mappedComponents.solar}
+                        mobilityComponentNames={getEngineeringProfile(selectedCraft.id).mappedComponents.mobility}
+                        commsComponentNames={getEngineeringProfile(selectedCraft.id).mappedComponents.comms}
                       />
                     </Stage>
                   )}
@@ -672,6 +600,16 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
               Drag to orbit · Scroll to zoom
             </span>
           </div>
+          <SimulationLabPanel
+            profile={engineeringProfile}
+            mode={mode}
+            energyInput={simEnergyInput}
+            onChangeEnergyInput={setSimEnergyInput}
+            orbitBody={orbitBody === 'earth' || orbitBody === 'mars' ? orbitBody : 'moon'}
+            orbitAltKm={altitudeKm}
+            orbitEccentricity={0}
+            orbitDeltaVMS={0}
+          />
         </section>
 
         {/* Right: Context-Sensitive Engineering Mode Panel */}
@@ -1238,6 +1176,16 @@ export const EngineeringPlaygroundPage: React.FC<EngineeringPlaygroundPageProps>
           )}
             </>
           )}
+          <SimulationLabPanel
+            profile={engineeringProfile}
+            mode={mode}
+            energyInput={simEnergyInput}
+            onChangeEnergyInput={setSimEnergyInput}
+            orbitBody={orbitBody === 'earth' || orbitBody === 'mars' ? orbitBody : 'moon'}
+            orbitAltKm={altitudeKm}
+            orbitEccentricity={0}
+            orbitDeltaVMS={0}
+          />
         </section>
       </div>
     </div>
