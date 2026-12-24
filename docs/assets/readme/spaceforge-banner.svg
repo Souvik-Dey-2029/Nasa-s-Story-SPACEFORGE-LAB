@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 200" width="100%" role="img" aria-label="SPACEFORGE Aerospace Engineering Lab Banner">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090716"/>
+      <stop offset="100%" stop-color="#27133a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="200" rx="12" fill="url(#bg2)"/>
+  <path d="M0 165 Q 350 135 700 160 T 1200 150 L 1200 200 L 0 200 Z" fill="#9a3412" opacity="0.35"/>
+  <text x="56" y="88" fill="#f8fafc" font-family="system-ui,sans-serif" font-size="22" font-weight="700" letter-spacing="2">SPACEFORGE — AEROSPACE ENGINEERING LAB</text>
+  <text x="56" y="120" fill="#c084fc" font-family="system-ui,sans-serif" font-size="14">Model Explorer · Engineering Playground · Mission Lab Mars Simulation</text>
+</svg>

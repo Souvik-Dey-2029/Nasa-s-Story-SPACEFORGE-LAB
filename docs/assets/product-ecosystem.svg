@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" width="100%" role="img" aria-label="Product Ecosystem">
+  <rect width="900" height="260" rx="14" fill="#070a14"/>
+  <text x="450" y="45" text-anchor="middle" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="15" font-weight="700" letter-spacing="2">PRODUCT ECOSYSTEM</text>
+  <rect x="60" y="75" width="240" height="140" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="180" y="110" text-anchor="middle" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Forgotten Legacy</text>
+  <text x="180" y="135" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Cinematic 3D Space Museum</text>
+  <text x="180" y="155" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Apollo · Surveyor · Mars · Kepler</text>
+  <rect x="330" y="75" width="240" height="140" rx="10" fill="#0f172a" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="450" y="110" text-anchor="middle" fill="#c084fc" font-family="system-ui,sans-serif" font-size="14" font-weight="700">SPACEFORGE Lab</text>
+  <text x="450" y="135" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Model Explorer</text>
+  <text x="450" y="155" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Engineering Playground &amp; Mission Lab</text>
+  <rect x="600" y="75" width="240" height="140" rx="10" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="720" y="110" text-anchor="middle" fill="#fbbf24" font-family="system-ui,sans-serif" font-size="14" font-weight="700">Mobile Companion</text>
+  <text x="720" y="135" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Expo / React Native (mobile/)</text>
+  <text x="720" y="155" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Independent 3D &amp; Mission Lab</text>
+</svg>

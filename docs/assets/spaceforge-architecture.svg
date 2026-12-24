@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320" width="100%" role="img" aria-label="SpaceForge Architecture">
+  <rect width="900" height="320" rx="14" fill="#070a14"/>
+  <rect x="24" y="24" width="852" height="272" rx="10" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="450" y="58" text-anchor="middle" fill="#e2e8f0" font-family="system-ui,sans-serif" font-size="16" font-weight="700" letter-spacing="2">SPACEFORGE &amp; FORGOTTEN LEGACY ARCHITECTURE</text>
+  <rect x="60" y="95" width="170" height="68" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="145" y="125" text-anchor="middle" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="13" font-weight="600">React + Vite UI</text>
+  <text x="145" y="145" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Story Mode / SpaceForge</text>
+  <rect x="275" y="95" width="170" height="68" rx="8" fill="#0f172a" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="360" y="125" text-anchor="middle" fill="#c084fc" font-family="system-ui,sans-serif" font-size="13" font-weight="600">Three.js / R3F</text>
+  <text x="360" y="145" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">Cinematic &amp; Lab Canvases</text>
+  <rect x="490" y="95" width="170" height="68" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="575" y="125" text-anchor="middle" fill="#fbbf24" font-family="system-ui,sans-serif" font-size="13" font-weight="600">threeAssetManager</text>
+  <text x="575" y="145" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">LRU + GPU Disposal</text>
+  <rect x="705" y="95" width="140" height="68" rx="8" fill="#0f172a" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="775" y="125" text-anchor="middle" fill="#4ade80" font-family="system-ui,sans-serif" font-size="13" font-weight="600">Vercel Edge</text>
+  <text x="775" y="145" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">SPA + API Functions</text>
+  <line x1="230" y1="129" x2="275" y2="129" stroke="#64748b" stroke-width="1.5"/>
+  <line x1="445" y1="129" x2="490" y2="129" stroke="#64748b" stroke-width="1.5"/>
+  <line x1="660" y1="129" x2="705" y2="129" stroke="#64748b" stroke-width="1.5"/>
+  <rect x="275" y="200" width="385" height="60" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="467" y="226" text-anchor="middle" fill="#cbd5e1" font-family="system-ui,sans-serif" font-size="12" font-weight="600">Optimized GLB Assets (Meshopt + WebP)</text>
+  <text x="467" y="244" text-anchor="middle" fill="#94a3b8" font-family="system-ui,sans-serif" font-size="11">16 Verified Models · 10.89 MB in public/models/</text>
+</svg>

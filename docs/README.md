@@ -1,21 +1,26 @@
-# SPACEFORGE LAB Documentation
+# Documentation Index
 
-Welcome to the SPACEFORGE LAB documentation index.
+**Preserve the Past. Experience the Present. Engineer the Future.**
 
-## Start Here
-- **[00-START-HERE.md](team-handoff/00-START-HERE.md)** — First document for new developers: product overview, stack, repo structure, priorities, and first task.
+Welcome to the canonical documentation for **The Tale of NASA's Forgotten Legacy** and **SPACEFORGE — Aerospace Engineering Lab**.
 
-## Team Handoff (`docs/team-handoff/`)
-1. [01-PROJECT-OVERVIEW.md](team-handoff/01-PROJECT-OVERVIEW.md) — Product scope, intended users, and implemented capabilities.
-2. [02-TECH-STACK.md](team-handoff/02-TECH-STACK.md) — Verified frameworks, libraries, and versions.
-3. [03-ARCHITECTURE.md](team-handoff/03-ARCHITECTURE.md) — Folder structure, routing, shared core, storage, and asset loading.
-4. [04-DEVELOPMENT-SETUP.md](team-handoff/04-DEVELOPMENT-SETUP.md) — Prerequisites, install, run, test, and build commands.
-5. [05-FEATURE-STATUS.md](team-handoff/05-FEATURE-STATUS.md) — Honest status matrix of all web and mobile features.
-6. [06-USER-WORKFLOWS.md](team-handoff/06-USER-WORKFLOWS.md) — End-to-end user journeys and transition status.
-7. [07-ENGINEERING-ENGINE.md](team-handoff/07-ENGINEERING-ENGINE.md) — `packages/spaceforge-core/` inputs, outputs, units, and tests.
-8. [08-ASSETS-AND-3D-MODELS.md](team-handoff/08-ASSETS-AND-3D-MODELS.md) — 2D concept artwork vs. `.glb` 3D models and Metro bundling.
-9. [09-TESTING-AND-QUALITY.md](team-handoff/09-TESTING-AND-QUALITY.md) — TypeScript, parity tests, browser, and Expo Go status.
-10. [10-KNOWN-ISSUES.md](team-handoff/10-KNOWN-ISSUES.md) — Unresolved bugs and environment limitations.
-11. [11-NEXT-STEPS.md](team-handoff/11-NEXT-STEPS.md) — Prioritised P0–P3 engineering roadmap.
-12. [12-ARCHITECTURE-DECISIONS.md](team-handoff/12-ARCHITECTURE-DECISIONS.md) — Key technical decisions and trade-offs.
-13. [13-CONTRIBUTING.md](team-handoff/13-CONTRIBUTING.md) — Branching, conventions, and PR expectations.
+## Core Documentation
+- [Project Overview](./PROJECT_OVERVIEW.md) — Mission, dual-product identity, and educational purpose
+- [Product Vision](./PRODUCT_VISION.md) — Implemented capabilities vs. long-term roadmap
+- [Product Architecture](./PRODUCT_ARCHITECTURE.md) — System design, routing, 3D rendering, and API layer
+- [Tech Stack](./TECH_STACK.md) — Verified web, 3D, and mobile dependencies
+
+## Applications & Engineering
+- [Web Application](./WEB_APPLICATION.md) — Vite + React + R3F web experience
+- [Mobile Application](./MOBILE_APPLICATION.md) — Independent Expo / React Native app (`mobile/`)
+- [Features & Modules](./FEATURES_AND_MODULES.md) — Forgotten Legacy Story Mode, Model Explorer, Engineering Playground, and Mission Lab
+- [3D Asset Pipeline](./THREE_D_ASSET_PIPELINE.md) — GLB optimization, Meshopt, WebP textures, and `useManagedGLTF`
+- [Performance Engineering](./PERFORMANCE_ENGINEERING.md) — Measured footprint reductions, GPU disposal, and render pausing
+
+## Operations & Business
+- [Business Model](./BUSINESS_MODEL.md) — Target customers, proposed revenue streams, and growth strategy
+- [Development Setup](./DEVELOPMENT_SETUP.md) — Local installation, scripts, and validation
+- [Configuration & Environment](./CONFIGURATION_AND_ENVIRONMENT.md) — Environment variables and security headers
+- [Deployment](./DEPLOYMENT.md) — Vercel SPA routing, serverless functions, and cache policy
+- [Contributing](./CONTRIBUTING.md) — Code standards, asset rules, and no-report policy
+- [Asset Attribution](./ASSET_ATTRIBUTION.md) — 3D models, terrain data, and disclaimers
